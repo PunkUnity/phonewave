@@ -11,7 +11,6 @@ use super::port::Port;
 use crate::daemon::log;
 use crate::phonebook::{Card, File, Records, parse_select};
 
-const ASK: Duration = Duration::from_secs(10);
 const SELECT: u8 = 0xa4;
 const GET_RESPONSE: u8 = 0xc0;
 const READ_RECORD: u8 = 0xb2;
@@ -21,14 +20,18 @@ const ABSOLUTE: u8 = 0x04;
 
 pub struct SimFiles {
     port: Rc<Port>,
+    s5300: bool,
+    ask: Duration,
     channel: Cell<Option<u32>>,
     selected: Cell<Option<File>>,
 }
 
 impl SimFiles {
-    pub fn new(port: Rc<Port>) -> Self {
+    pub fn new(port: Rc<Port>, s5300: bool, ask: Duration) -> Self {
         Self {
             port,
+            s5300,
+            ask,
             channel: Cell::new(None),
             selected: Cell::new(None),
         }
@@ -38,9 +41,10 @@ impl SimFiles {
         if let Some(channel) = self.channel.get() {
             return Ok(channel);
         }
+        let (command, payload) = msg::open_usim_channel(self.s5300);
         let open = self
             .port
-            .request(id::OPEN_SIM_CHANNEL_WITH_P2, &msg::open_usim_channel(), ASK)
+            .request(command, &payload, self.ask)
             .await
             .map_err(|e| format!("SIM channel: {e}"))?;
         let channel = msg::channel(&open).ok_or("malformed SIM channel")?;
@@ -59,7 +63,7 @@ impl SimFiles {
         let apdu = msg::apdu(self.open().await?, ins, p1, p2, p3, data);
         let answer = self
             .port
-            .request(id::TRANSMIT_SIM_APDU_CHANNEL, &apdu, ASK)
+            .request(id::TRANSMIT_SIM_APDU_CHANNEL, &apdu, self.ask)
             .await
             .map_err(|e| e.to_string())?;
         let (status, data) = msg::apdu_answer(&answer).ok_or("malformed APDU answer")?;
@@ -153,7 +157,7 @@ impl Card for SimFiles {
         if let Some(channel) = self.channel.take()
             && let Err(e) = self
                 .port
-                .request(id::CLOSE_SIM_CHANNEL, &channel.to_le_bytes(), ASK)
+                .request(id::CLOSE_SIM_CHANNEL, &channel.to_le_bytes(), self.ask)
                 .await
         {
             log(format!("closing SIM channel {channel}: {e}"));
