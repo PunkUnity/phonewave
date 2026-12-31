@@ -3,10 +3,11 @@
 Google Tensor G4 (zumapro), Mali-G715, 16 GB RAM, UFS. The shared Phonewave
 image on linux-perpetua. Android stays on slot A, Denial runs from slot B.
 
-The port has not been started on a phone yet. The kernel describes the
-display, the touchscreen, the GPU, storage, USB, the battery and its charger,
-haptics and the torch. Wi-Fi, Bluetooth, audio, the cameras, the fingerprint
-sensor, the modem and suspend are not there yet.
+The port runs on the phone: it starts from slot B, goes through setup and gets to
+the home screen. The display, the touchscreen, storage, USB and the battery level
+work. Charging, the GPU, brightness and the torch are described in the kernel and
+not checked yet. Vibration, Wi-Fi, Bluetooth, audio, the cameras, the fingerprint
+sensor, the modem and suspend do not work yet. Tested on one phone, board MP1.0.
 
 The kernel replaces the bootloader's device tree with its own (FDT handoff).
 It takes the memory from the bootloader's tree, so `vendor_kernel_boot` and
@@ -89,12 +90,13 @@ it starts stops it in the rescue.
 
 ## Beside Android
 
-Optional: the steps above need none of this. On a `denial` partition of its
-own, Denial leaves `userdata` to Android, and neither erases the other.
-[`tools/repartition`](tools/repartition/README.md) makes it from the rescue.
-Then the system goes there, with
-`fastboot flash denial userdata.img` in place of `userdata`; the rest of the
-installation is the same.
+Optional: the steps above need none of this. On a phone that has a partition named
+`denial`, Denial goes there and leaves `userdata` to Android, and neither erases
+the other: `fastboot flash denial userdata.img` in place of `userdata`. The rest
+of the installation is the same.
+
+[denial-pixel-9-pro-xl](https://github.com/PunkUnity/denial-pixel-9-pro-xl) says how
+to make that partition, by hand or with a script.
 
 Each system keeps one slot. Denial updates itself in its partition. An Android
 update writes slot B, so it replaces Denial's five images there, never its
