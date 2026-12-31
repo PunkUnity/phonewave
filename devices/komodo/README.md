@@ -39,9 +39,18 @@ the tail in the page after it. The early userspace is the shared
 - Never lock the bootloader while anything but an official system is
   installed.
 - `userdata` is shared by both slots. Starting Android on slot A over Denial's
-  `userdata` erases the install, or asks for a factory reset that does.
+  `userdata` erases the install, or asks for a factory reset that does. To
+  keep both, give Denial a partition of its own: [Beside Android](#beside-android).
 - An Android update writes slot B. Turn updates off on slot A.
 - The way back is Android on slot A: `fastboot set_active a`.
+
+## Battery
+
+The charger gets one voltage and current, 4.2 V and 1.1 A, no more than stock
+allows at any temperature from 0 to 55 C: the kernel does not step them with
+the temperature yet. The battery stays short of full, and the kernel does not
+stop the charging outside that range. The driver is built in, so the rescue has
+these limits too.
 
 ## Installing
 
@@ -77,6 +86,27 @@ may erase the install. `fastboot set_active b` gives three new tries;
 `slot-success` ends the count once Denial has run without a failed service.
 `ssh 10.77.71.2` reaches the phone over USB. A volume key held while
 it starts stops it in the rescue.
+
+## Beside Android
+
+Optional: the steps above need none of this. On a `denial` partition of its
+own, Denial leaves `userdata` to Android, and neither erases the other.
+[`tools/repartition`](tools/repartition/README.md) makes it from the rescue.
+Then the system goes there, with
+`fastboot flash denial userdata.img` in place of `userdata`; the rest of the
+installation is the same.
+
+Each system keeps one slot. Denial updates itself in its partition. An Android
+update writes slot B, so it replaces Denial's five images there, never its
+data:
+
+1. Install Android's full update from its recovery (`adb sideload`), let
+   Android start and finish it, then install the same one again. The first
+   goes to slot B, the second to slot A, and both slots have the same
+   bootloader.
+2. Write the five images to slot B again, `dtbo`, `vendor_boot` and
+   `vendor_kernel_boot` from the new release once the kernel is tested with
+   it, and `fastboot set_active b`.
 
 ## Credits
 

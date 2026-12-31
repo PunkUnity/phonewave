@@ -1,0 +1,342 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Make room for Denial beside Android on a Pixel 9 Pro XL, from the rescue.
+
+    repartition HOST plan GIB      show the new table, write nothing
+    repartition HOST write GIB     end userdata after GIB, add denial behind it
+    repartition HOST restore DIR   write back the tables saved in DIR
+        --save DIR   where the tables are kept (~/.local/share/phonewave/tables)
+        --ssh CMD    the ssh command, with its options
+        --yes        do not ask
+
+HOST is the phone in the rescue, root@10.77.71.2. Only userdata changes: it
+is the last partition of its disk, so nothing moves. What is in it is lost:
+its start is emptied, because Android would go on using a filesystem that is
+larger than its partition, and lose files.
+
+restore also repairs a table that is damaged or was written by half, as long
+as the phone has not restarted since.
+
+It ends with 0 when all is done, with 1 when nothing on the phone was changed,
+and with 3 when something may have been.
+
+The table format follows devices/pudding/tools/repartition/gpt_tool.py. Two
+things differ here. The bootloader makes a table with exactly as many entries
+as it has partitions, 34, so a new one needs a longer table. And it reads the
+primary table only, never the backup: the backup is written first, and the
+primary in one write.
+"""
+import argparse
+import base64
+import hashlib
+import os
+import shlex
+import struct
+import subprocess
+import sys
+import time
+import uuid
+import zlib
+
+BLOCK = 4096
+HEAD, TAIL = 6, 5              # blocks: MBR, header, 128 entries; 128 entries, header
+ENTRY = 128
+MOST = 128                     # entries the bootloader accepts
+ALIGN = 512                    # blocks, 2 MiB
+LEAST = 32                     # GiB, for either system
+HEADER = struct.Struct("<8sIIIIQQQQ16sQIII")
+LINUX = uuid.UUID("0fc63daf-8483-4772-8e79-3d69d8477de4")
+# The partitions this phone cannot do without: they must be in the table that
+# is read, and come out of the new one as they were.
+KNOWN = {"persist", "efs", "efs_backup", "misc", "metadata", "super", "userdata"} | {
+    f"{name}_{slot}" for slot in "ab" for name in
+    ("boot", "init_boot", "vendor_boot", "vendor_kernel_boot", "dtbo", "vbmeta", "pvmfw", "modem")}
+
+
+class TableError(Exception):
+    changed = False            # something on the phone may be different now
+
+
+def need(true, message, changed=False):
+    if not true:
+        e = TableError(message)
+        e.changed = changed
+        raise e
+
+
+class Table:
+    """A primary and backup table of one disk, checked as they are read."""
+
+    def __init__(self, head, tail, blocks):
+        need(len(head) == HEAD * BLOCK and len(tail) == TAIL * BLOCK, "the tables were not read whole")
+        self.head, self.tail, self.blocks = head, tail, blocks
+        self.main = self.header(head[BLOCK:], "primary")
+        self.back = self.header(tail[-BLOCK:], "backup")
+        last = blocks - 1
+        need(self.main[5:7] == (1, last), "the primary header does not name this disk's ends")
+        need(self.back[5:7] == (last, 1), "the backup header does not name this disk's ends")
+        need(self.main[10] == 2 and self.back[10] == last - 4, "the entries are not where they should be")
+        need(self.main[7:10] == self.back[7:10] and self.main[11:] == self.back[11:],
+             "the primary and the backup differ")
+        self.first, self.last, self.count = self.main[7], self.main[8], self.main[11]
+        need(self.first >= HEAD and self.last < blocks - TAIL, "partitions may overlap the tables")
+        size = self.count * ENTRY
+        self.entries = head[2 * BLOCK:2 * BLOCK + size]
+        need(zlib.crc32(self.entries) == self.main[13], "the entries' checksum is wrong")
+        need(self.entries == tail[:size], "the primary and the backup entries differ")
+        self.parts = sorted(self.read(), key=lambda p: p[1])
+        need(len({p[3] for p in self.parts}) == len(self.parts), "two partitions have the same name")
+        at = self.first
+        for _, start, end, name in self.parts:
+            need(at <= start <= end <= self.last, f"{name} is outside the disk or overlaps")
+            at = end + 1
+
+    @staticmethod
+    def header(block, name):
+        h = HEADER.unpack(block[:HEADER.size])
+        need(h[0] == b"EFI PART" and h[1] == 0x10000, f"no {name} table")
+        need(h[2] == HEADER.size and h[4] == 0, f"the {name} header has an unknown form")
+        need(h[12] == ENTRY and 0 < h[11] <= MOST, f"the {name} table has {h[11]} entries of {h[12]} bytes")
+        need(zlib.crc32(HEADER.pack(*h[:3], 0, *h[4:])) == h[3], f"the {name} header's checksum is wrong")
+        return h
+
+    def read(self):
+        for i in range(self.count):
+            e = self.entries[i * ENTRY:(i + 1) * ENTRY]
+            if e[:16] != bytes(16):
+                start, end = struct.unpack_from("<QQ", e, 32)
+                yield i, start, end, e[56:].decode("utf-16-le").split("\0")[0]
+
+    def get(self, name):
+        return next((p for p in self.parts if p[3] == name), None)
+
+    def ours(self):
+        missing = KNOWN - {p[3] for p in self.parts}
+        need(not missing, "this is not a Pixel 9 Pro XL's table, it has no " + ", ".join(sorted(missing)))
+
+    def others(self):
+        return [p[1:] for p in self.parts if p[3] not in ("userdata", "denial")]
+
+    def split(self, gib, guid):
+        """The table with userdata ended after GIB, and denial up to the end."""
+        self.ours()
+        need(not self.get("denial"), "this phone has a denial partition already")
+        slot, start, end, name = self.parts[-1]
+        need(name == "userdata" and end == self.last, "userdata is not the last partition of its disk")
+        new = (start + gib * (1 << 30) // BLOCK + ALIGN - 1) // ALIGN * ALIGN
+        floor = LEAST * (1 << 30) // BLOCK
+        need(gib >= LEAST and end - new + 1 >= floor,
+             f"each system needs {LEAST} GiB, and the two have {(end - start + 1) * BLOCK >> 30}")
+        entries = bytearray(self.entries)
+        entries[slot * ENTRY + 40:slot * ENTRY + 48] = struct.pack("<Q", new - 1)
+        used = {p[0] for p in self.parts}
+        free = next((i for i in range(self.count) if i not in used), self.count)
+        need(free < MOST, "the table is full")
+        entries[free * ENTRY:(free + 1) * ENTRY] = (
+            LINUX.bytes_le + guid.bytes_le + struct.pack("<QQQ", new, end, 0) +
+            "denial".encode("utf-16-le").ljust(72, b"\0"))
+        table = Table(*self.build(entries), self.blocks)
+        need(self.others() == table.others() and table.get("userdata")[1] == start, "another partition would change")
+        return table
+
+    def build(self, entries):
+        count, crc = len(entries) // ENTRY, zlib.crc32(entries)
+        head, tail = bytearray(self.head), bytearray(self.tail)
+        head[2 * BLOCK:2 * BLOCK + len(entries)] = entries
+        tail[:len(entries)] = entries
+        for blob, at, h in (head, BLOCK, self.main), (tail, 4 * BLOCK, self.back):
+            h = [*h[:3], 0, *h[4:11], count, ENTRY, crc]
+            h[3] = zlib.crc32(HEADER.pack(*h))
+            blob[at:at + HEADER.size] = HEADER.pack(*h)
+        return bytes(head), bytes(tail)
+
+    def show(self):
+        for _, start, end, name in self.parts:
+            if name in ("super", "userdata", "denial"):
+                print(f"    {name:9} {(end - start + 1) * BLOCK / (1 << 30):7.2f} GiB   blocks {start} to {end}")
+
+
+# Names the disk of userdata.
+FIND = r"""
+set -eu
+[ -e /run/rescue ] || { echo "the phone is not in the rescue" >&2; exit 1; }
+tr '\0' '\n' < /proc/device-tree/compatible | grep -q '^google,.*komodo$' ||
+	{ echo "this is not a Pixel 9 Pro XL" >&2; exit 1; }
+part=
+for b in /sys/class/block/sd*; do
+	if grep -qx PARTNAME=userdata $b/uevent; then part=$b; fi
+done
+[ -n "$part" ] || { echo "the rescue sees no userdata partition. When the table is damaged and the phone has restarted since, only an Android installer writes it again" >&2; exit 1; }
+sys=$(dirname $(readlink -f $part)); disk=/dev/${sys##*/}
+[ $(cat $sys/queue/logical_block_size) = 4096 ] || { echo "$disk has no 4096-byte blocks" >&2; exit 1; }
+[ $(cat $sys/ro) = 0 ] || { echo "$disk is read-only" >&2; exit 1; }
+blocks=$(( $(cat $sys/size) / 8 ))
+sync
+blockdev --flushbufs $disk
+head() { dd if=$disk bs=4096 count=6 2>/dev/null; }
+tail() { dd if=$disk bs=4096 skip=$(( blocks - 5 )) count=5 2>/dev/null; }
+sum() { sha256sum | cut -d' ' -f1; }
+"""
+READ = FIND + r"""
+echo "$disk $blocks"
+head | base64 | tr -d '\n'; echo
+tail | base64 | tr -d '\n'; echo
+# The partitions as the rescue found them when it started
+for b in $sys/${sys##*/}[0-9]*; do
+	echo "$(( $(cat $b/start) / 8 )) $(( $(cat $b/size) / 8 )) $(sed -n s/^PARTNAME=//p $b/uevent)"
+done
+"""
+# Refuses while anything on the disk is in use. It ends with 1 only before it writes.
+WRITE = FIND + r"""
+# The rescue mounts an installed Denial, read-only, and leaves it so
+for m in /newroot/usr/lib/modules /newroot; do
+	! grep -q "^$disk[0-9]* $m " /proc/mounts || umount $m || { echo "the installed Denial is in use" >&2; exit 1; }
+done
+! grep -q "^$disk" /proc/mounts || { echo "a partition of $disk is mounted" >&2; exit 1; }
+new=/tmp/table; mkdir -p $new
+base64 -d > $new/head <<'EOF'
+@HEAD@
+EOF
+base64 -d > $new/tail <<'EOF'
+@TAIL@
+EOF
+[ "$(sum < $new/head) $(sum < $new/tail)" = "@NEW@" ] || { echo "the new table did not arrive whole" >&2; exit 1; }
+[ "$disk $blocks $(head | sum) $(tail | sum)" = "@OLD@" ] || { echo "the table on the phone is not the one read before" >&2; exit 1; }
+head > $new/old-head; tail > $new/old-tail
+put() {
+	dd if=$1/$2tail of=$disk bs=4096 seek=$(( blocks - 5 )) count=5 conv=notrunc,fsync 2>/dev/null &&
+	dd if=$1/$2head of=$disk bs=24576 count=1 conv=notrunc,fsync 2>/dev/null
+}
+right() { sync; blockdev --flushbufs $disk; [ "$(head | sum) $(tail | sum)" = "$(sum < $1/$2head) $(sum < $1/$2tail)" ]; }
+empty() { dd if=/dev/zero of=$disk bs=4096 seek=$1 count=512 conv=notrunc,fsync 2>/dev/null; }
+if put $new "" && right $new ""; then
+	# Nothing is said before the end: with the PC gone, saying it would end this here
+	said=written
+	for start in @EMPTY@; do empty $start || said="$said, not emptied"; done
+	blockdev --rereadpt $disk 2>/dev/null || said="$said, not read again"
+	echo "$said"
+	exit 0
+fi
+# The bootloader reads the primary only, so that one comes first here
+dd if=$new/old-head of=$disk bs=24576 count=1 conv=notrunc,fsync 2>/dev/null || true
+dd if=$new/old-tail of=$disk bs=4096 seek=$(( blocks - 5 )) count=5 conv=notrunc,fsync 2>/dev/null || true
+if right $new old-; then echo "the write failed, the old table is back" >&2; exit 3; fi
+echo "THE TABLE ON THE PHONE IS NOT RIGHT. Leave the phone on and in the rescue, and restore the kept table" >&2; exit 3
+"""
+
+
+def sums(head, tail):
+    return " ".join(hashlib.sha256(x).hexdigest() for x in (head, tail))
+
+
+class Phone:
+    def __init__(self, ssh, host):
+        self.ssh = [*shlex.split(ssh), host, "sh -s"]
+        name, head, tail, *seen = self.run(READ).splitlines()
+        self.disk, blocks = name.split()
+        self.head, self.tail, self.blocks = base64.b64decode(head), base64.b64decode(tail), int(blocks)
+        self.seen = [(int(start), int(start) + int(size) - 1, part)
+                     for start, size, part in (line.split(" ", 2) for line in seen)]
+        self.table, self.wrong = None, None
+        try:
+            self.table = Table(self.head, self.tail, self.blocks)
+        except TableError as e:
+            self.wrong = str(e)
+
+    def disks(self):
+        """The disk's number in each header that can still be read."""
+        for block, name in (self.head[BLOCK:], "primary"), (self.tail[-BLOCK:], "backup"):
+            try:
+                yield Table.header(block, name)[9]
+            except TableError:
+                pass
+
+    def run(self, script, writes=False):
+        p = subprocess.run(self.ssh, input=script.encode(), capture_output=True)
+        need(p.returncode == 0, "phone: " + (p.stderr.decode(errors="replace").strip() or "no answer"),
+             writes and p.returncode != 1)
+        return p.stdout.decode()
+
+    def write(self, table):
+        start = [str(p[1]) for p in table.parts if p[3] in ("userdata", "denial")]
+        script = (WRITE.replace("@HEAD@", base64.encodebytes(table.head).decode().strip())
+                  .replace("@TAIL@", base64.encodebytes(table.tail).decode().strip())
+                  .replace("@NEW@", sums(table.head, table.tail))
+                  .replace("@EMPTY@", " ".join(start))
+                  .replace("@OLD@", f"{self.disk} {self.blocks} {sums(self.head, self.tail)}"))
+        said = self.run(script, True).strip().split(", ")
+        need(said[0] == "written", "the phone did not say that the table is written", True)
+        need("not emptied" not in said, "the table is written, but the old storage was not emptied. "
+             "Do not start Android before you erase userdata in the bootloader", True)
+        if "not read again" in said:
+            print("The rescue goes by the old layout until the phone restarts.")
+
+
+def save(folder, name, table):
+    for part in "head", "tail":
+        path = os.path.join(folder, f"{name}-{part}.bin")
+        with open(path, "xb") as f:
+            f.write(getattr(table, part))
+            os.fsync(f.fileno())
+
+
+def load(folder, blocks):
+    parts = [open(os.path.join(folder, f"before-{part}.bin"), "rb").read() for part in ("head", "tail")]
+    return Table(*parts, blocks)
+
+
+def main():
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    a.add_argument("host")
+    a.add_argument("step", choices=("plan", "write", "restore"))
+    a.add_argument("what", metavar="GIB|DIR")
+    a.add_argument("--save", default=os.path.expanduser("~/.local/share/phonewave/tables"))
+    a.add_argument("--ssh", default="ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "
+                                    "-o LogLevel=ERROR -o ConnectTimeout=5")
+    a.add_argument("--yes", action="store_true")
+    a = a.parse_args()
+
+    phone = Phone(a.ssh, a.host)
+    old = phone.table
+    size = f"{phone.disk}, {phone.blocks * BLOCK / (1 << 30):.2f} GiB"
+    if old:
+        print(f"{size}, {len(old.parts)} partitions. Now:")
+        old.show()
+    else:
+        need(a.step == "restore", f"{phone.wrong}. The step restore writes a kept table back")
+        print(f"{size}. Its table is damaged: {phone.wrong}")
+    if a.step == "restore":
+        new = load(a.what, phone.blocks)
+        need(not new.get("denial"), "the saved table is not one from before a split")
+        new.ours()
+        need(all(disk == new.main[9] for disk in phone.disks()), "the saved table is another disk's")
+        if old:
+            need(old.get("denial"), "this phone has no denial partition")
+        others = old.others() if old else sorted(p for p in phone.seen if p[2] not in ("userdata", "denial"))
+        need(others == new.others(), "the saved table differs in more than userdata and denial")
+    else:
+        need(a.what.isdigit(), "how many GiB for Android? A whole number")
+        new = old.split(int(a.what), uuid.uuid4())
+    print("New:")
+    new.show()
+    if a.step == "plan":
+        print("Nothing was written.")
+        return
+    if not a.yes:
+        need(sys.stdin.isatty(), "not a terminal: pass --yes to write")
+        need(input("What is in userdata and denial is lost. Type write and press Enter: ").strip() == "write", "nothing was written")
+    folder = os.path.join(a.save, time.strftime("%Y%m%d-%H%M%S"))
+    os.makedirs(folder, mode=0o700)
+    save(folder, "before", phone)
+    save(folder, "after", new)
+    print(f"Both tables are kept in {folder}")
+    phone.write(new)
+    print("Written and read back. Now restart the phone into its bootloader.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (TableError, OSError, ValueError, struct.error) as e:
+        print(f"repartition: {e}", file=sys.stderr)
+        sys.exit(3 if getattr(e, "changed", False) else 1)
