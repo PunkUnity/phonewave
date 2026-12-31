@@ -1,0 +1,31 @@
+# Google Pixel 9 Pro XL.
+codename = "komodo"
+model = "Google Pixel 9 Pro XL"
+chassis = "handset"
+soc = "zumapro"
+dtb = "exynos/google/zumapro-komodo.dtb"
+
+[display]
+panel = "google,km4"
+resolution = [1344, 2992]
+# The panel also has a 120 Hz mode, which its driver does not set yet.
+refresh_hz = [60]
+
+[touch]
+# Synaptics S3908 on SPI, TouchComm.
+controller = "syna,s3908"
+
+[gpu]
+# Mali-G715, on panthor.
+compatible = "google,zumapro-mali"
+
+[haptics]
+actuator = "Cirrus Logic CS40L26A LRA"
+input_name = "cs40l26_vibra"
+
+# Not yet written from the running system on this phone: the bootloader's
+# fastboot until someone has.
+[boot]
+partitions = ["boot", "init_boot"]
+running = false
+bootloader = true

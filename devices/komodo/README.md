@@ -1,0 +1,86 @@
+# Google Pixel 9 Pro XL (komodo)
+
+Google Tensor G4 (zumapro), Mali-G715, 16 GB RAM, UFS. The shared Phonewave
+image on linux-perpetua. Android stays on slot A, Denial runs from slot B.
+
+The port has not been started on a phone yet. The kernel describes the
+display, the touchscreen, the GPU, storage, USB, the battery and its charger,
+haptics and the torch. Wi-Fi, Bluetooth, audio, the cameras, the fingerprint
+sensor, the modem and suspend are not there yet.
+
+The kernel replaces the bootloader's device tree with its own (FDT handoff).
+It takes the memory from the bootloader's tree, so `vendor_kernel_boot` and
+`dtbo` keep their stock contents. The handoff knows the production boards, MP
+and PVT 1.0; on any other board the kernel boots the bootloader's tree.
+`fastboot getvar hw-revision` names the board.
+
+Private inputs live in the vault,
+`${PHONEWAVE_VAULT:-/mnt/development/denial-os/device-vault}/komodo`:
+
+- `stock/boot.img`, with `SHA256SUMS`: the boot image of the tested release,
+  GrapheneOS 2026122600, the template of the header and footer.
+- `firmware/tail/`, with `SHA256SUMS`, laid out as the tail's `firmware/`:
+  `arm/mali/arch11.8/mali_csffw.bin` from linux-firmware, and the haptics'
+  `cs40l26.wmfw` and `cs40l26.bin` from the stock vendor image.
+- `boot/`: the built images.
+
+`boot/build-boot.sh N [--name NAME]` packs kernel release N into
+`boot-NAME.img`: the kernel as legacy LZ4, as the stock image carries it, and
+the tail in the page after it. The early userspace is the shared
+`init_boot.img` (`image/init-boot`).
+
+## Partitions
+
+- `boot_b`, `init_boot_b` and `userdata` hold Denial. `dtbo_b`,
+  `vendor_boot_b` and `vendor_kernel_boot_b` hold the tested release's own
+  images: an installer that only fills slot A leaves older ones there.
+- Never write an `_a` partition, and never write vbmeta, bootloader,
+  firmware, modem, efs, persist or calibration partitions.
+- Never lock the bootloader while anything but an official system is
+  installed.
+- `userdata` is shared by both slots. Starting Android on slot A over Denial's
+  `userdata` erases the install, or asks for a factory reset that does.
+- An Android update writes slot B. Turn updates off on slot A.
+- The way back is Android on slot A: `fastboot set_active a`.
+
+## Installing
+
+Slot A needs an Android that starts, and both slots the same bootloader. From
+the bootloader (Power + Volume Down, held from power-off until its menu
+appears), with `dtbo`, `vendor_boot` and `vendor_kernel_boot` from the tested
+release:
+
+```sh
+fastboot flash dtbo_b dtbo.img
+fastboot flash vendor_boot_b vendor_boot.img
+fastboot flash vendor_kernel_boot_b vendor_kernel_boot.img
+fastboot flash boot_b boot-NAME.img
+fastboot flash init_boot_b init_boot.img
+fastboot set_active b
+fastboot reboot
+```
+
+With no Phonewave root on `userdata` the phone stops in the rescue, whose
+fastboot takes the root, and then the SSH key:
+
+```sh
+fastboot flash userdata userdata.img
+fastboot flash ssh-key ~/.ssh/id_ed25519.pub
+fastboot reboot
+```
+
+Leave the cable in from before the start: the rescue has no Type-C driver,
+and USB may not come back after unplugging.
+
+The bootloader tries slot B three times and then starts slot A, whose Android
+may erase the install. `fastboot set_active b` gives three new tries;
+`slot-success` ends the count once Denial has run without a failed service.
+`ssh 10.77.71.2` reaches the phone over USB. A volume key held while
+it starts stops it in the rescue.
+
+## Credits
+
+The kernel's support for this phone builds on the work of W4HO,
+marksikorsky and others in [linux-omamobile](https://github.com/omamobile/linux-omamobile),
+and of luisyr1 in [komodo-postmarketos](https://github.com/luisyr1/komodo-postmarketos),
+who proved it on the phone.
