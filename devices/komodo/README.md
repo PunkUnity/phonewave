@@ -21,14 +21,18 @@ Private inputs live in the vault,
 - `stock/boot.img`, with `SHA256SUMS`: the boot image of the tested release,
   GrapheneOS 2026122600, the template of the header and footer.
 - `firmware/tail/`, with `SHA256SUMS`, laid out as the tail's `firmware/`:
-  `arm/mali/arch11.8/mali_csffw.bin` from linux-firmware, and the haptics'
-  `cs40l26.wmfw` and `cs40l26.bin` from the stock vendor image.
+  `arm/mali/arch11.8/mali_csffw.bin` from linux-firmware.
 - `boot/`: the built images.
 
 `boot/build-boot.sh N [--name NAME]` packs kernel release N into
 `boot-NAME.img`: the kernel as legacy LZ4, as the stock image carries it, and
 the tail in the page after it. The early userspace is the shared
 `init_boot.img` (`image/init-boot`).
+
+The Wi-Fi, Bluetooth and haptics firmware is not packed. The kernel reads it
+from the vendor partition of the Android on slot A, read-only, as
+`boot/tail/stock-firmware.conf` lists it (`image/stock-firmware`). The phone
+starts without it too, only without those three.
 
 ## Partitions
 

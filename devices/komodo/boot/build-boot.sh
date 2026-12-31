@@ -27,10 +27,11 @@ REL=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["release"
 
 T=$(mktemp -d)
 trap 'rm -rf $T' EXIT
-# The GPU's firmware from linux-firmware, and the haptics' program and
-# wavetable from the stock vendor image, at the names the kernel asks for.
+# The GPU's firmware from linux-firmware, and tail/: which files the phone's own
+# vendor partition gives the kernel.
 (cd $V/firmware/tail && sha256sum -c --quiet SHA256SUMS)
 mkdir -p $T/device/firmware
+cp -a $HERE/tail/. $T/device/
 (cd $V/firmware/tail && find . -type f ! -name SHA256SUMS -print0 | cpio -0 -pdm --quiet $T/device/firmware)
 ${HERE:h:h:h}/image/boot-tail $OUT $T/device $T/tail.erofs
 
