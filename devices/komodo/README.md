@@ -3,11 +3,11 @@
 Google Tensor G4 (zumapro), Mali-G715, 16 GB RAM, UFS. The shared Phonewave
 image on linux-perpetua. Android stays on slot A, Denial runs from slot B.
 
-The port runs on the phone: it starts from slot B, goes through setup and gets to
-the home screen. The display, the touchscreen, storage, USB and the battery level
-work. Charging, the GPU, brightness and the torch are described in the kernel and
-not checked yet. Vibration, Wi-Fi, Bluetooth, audio, the cameras, the fingerprint
-sensor, the modem and suspend do not work yet. Tested on one phone, board MP1.0.
+The port runs on the phone, beside Android: the display, the touchscreen,
+storage, USB, the battery, charging, brightness, Wi-Fi and vibration work, and
+Bluetooth starts. Audio, the cameras, the fingerprint sensor, the modem and
+suspend do not work yet. [FEATURES.md](../../FEATURES.md) has the details.
+Tested on one phone, board MP1.0.
 
 The kernel replaces the bootloader's device tree with its own (FDT handoff).
 It takes the memory from the bootloader's tree, so `vendor_kernel_boot` and
@@ -51,11 +51,17 @@ starts without it too, only without those three.
 
 ## Battery
 
-The charger gets one voltage and current, 4.2 V and 1.1 A, no more than stock
-allows at any temperature from 0 to 55 C: the kernel does not step them with
-the temperature yet. The battery stays short of full, and the kernel does not
-stop the charging outside that range. The driver is built in, so the rescue has
-these limits too.
+The charger takes its input limit from the USB-C port and picks the voltage by
+the battery's temperature: 4.48 V from 10 to 46 C, 4.2 V outside that, and no
+charging below 0 C and from 48 C, at 0.5C at most. The driver is built in, so
+the rescue charges this way too.
+
+## Wi-Fi and Bluetooth
+
+The BCM4390, revision b1, on PCIe and a UART. Its firmware asks for version 3
+of the join parameters, which brcmfmac does not know upstream: it scans there
+and refuses every connect. The kernel branch adds that version.
+`radio-addr-bluetooth` gives the Bluetooth side its address.
 
 ## Installing
 

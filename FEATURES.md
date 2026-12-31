@@ -385,6 +385,49 @@ last.
 | Android apps | works | 2026-12-27, devices-659, probe | Droidloom (`0.1.0-74.22` + `droidloom-gapps-49`) starts cell `u1000` cleanly on Wayland |
 | CPU frequency | works | 2026-11-15, oriole branch, probe | cpufreq-dt, schedutil |
 
+## komodo: Google Pixel 9 Pro XL (zumapro)
+
+| Feature | Status | Tested | Notes |
+| --- | --- | --- | --- |
+| Boot | works | 2026-12-31, 7.4.0-devices5, user | `boot_b`, with Android on slot A and Denial in a partition of its own (`denial`). The bootloader is ripcurrentpro-17.0-16433847, the board MP1.0 |
+| Display | works | 2026-12-31, 7.4.0-devices5, user | Google KM4, 1344x2992 at 60 Hz. The 120 Hz mode is not set yet |
+| Brightness | works | 2026-12-31, 7.4.0-devices5, user | The slider in Settings |
+| Wake from screen off | ? | | |
+| GPU | ? | | Mali-G715 on panthor |
+| Touch | works | 2026-12-31, 7.4.0-devices5, user | Synaptics S3908 over SPI |
+| Keys | ? | | Power and volume |
+| Haptics | works | 2026-12-31, 7.4.0-devices5, user | CS40L26 with the firmware from the stock vendor partition |
+| Storage | works | 2026-12-31, 7.4.0-devices5, user | UFS |
+| USB device | works | 2026-12-31, 7.4.0-devices5, user | SSH over USB, from a PC and from another phone. The cable has to be in before the start: USB may not come back after unplugging |
+| USB host | not started | | |
+| Video out (USB-C) | not started | | |
+| Charging | works | 2026-12-31, 7.4.0-devices5, user | The input limit from the USB-C port, the voltage by temperature. Charged from 70 % up at about 0.5 A; fast charging is not measured |
+| Battery | works | 2026-12-31, 7.4.0-devices5, user | MAX77779 fuel gauge: level, voltage and current |
+| Wi-Fi | works | 2026-12-31, 7.4.0-devices5 with the version 3 join parameters, user | BCM4390 on brcmfmac: scans, connects, and the internet works. Throughput and 6 GHz are not measured |
+| Bluetooth | partial | 2026-12-31, 7.4.0-devices5, probe | BCM4390 on hci_bcm: the firmware loads and BlueZ uses the adapter. Pairing is untested |
+| Speakers | not started | | Two CS35L41 amplifiers, behind the AoC |
+| Microphones | not started | | |
+| Headphone jack | none | | |
+| Mobile data | not started | | S5400 modem |
+| SMS | not started | | |
+| Calls | not started | | |
+| Call audio | not started | | |
+| VoLTE | not started | | |
+| GNSS | not started | | Runs through the modem |
+| NFC | not started | | |
+| Camera | in progress | | Main S5KGNK, ultrawide, telephoto and front IMX858. The Camera app opens and finds none |
+| Flashlight | untested | | LM3644 |
+| Video decode | not started | | |
+| Rotation | not started | | |
+| Light and proximity | not started | | |
+| Compass and gyroscope | not started | | |
+| Fingerprint | not started | | QFS4008 |
+| Suspend | not started | | Turned off in the image |
+| Cooling | ? | | |
+| Denial | works | 2026-12-31, 7.4.0-devices5, user | Setup, the home screen, Settings, and updates with pacman (0.7.15) |
+| Native apps | ? | | |
+| Android apps | ? | | |
+
 ## barbet: Google Pixel 5a (SM7250)
 
 | Feature | Status | Tested | Notes |
