@@ -17,7 +17,9 @@
 #             without its journal, else vfat) at /run/stock-firmware/NAME.
 #             SOURCE is a partition label, f2fs/LABEL for F2FS without
 #             recovery, or super/LOGICAL for a logical partition inside
-#             super.
+#             super. F2FS goes through a read-only loop device: it cleans
+#             up after deleted files even in a read-only mount, unless the
+#             device itself cannot be written.
 #   copies    MOUNT/PATH=FILE ...: a file copied into
 #             /run/stock-firmware/copies, for one the kernel wants by
 #             another name.
@@ -184,7 +186,8 @@ else
 	for m in $mounts; do
 		name=${m%%=*} source=${m#*=}
 		case $source in
-		f2fs/*) dev=$(part_dev "${source#f2fs/}") ;;
+		f2fs/*) part=$(part_dev "${source#f2fs/}") && dev=$(losetup -f) &&
+			losetup -r "$dev" "$part" ;;
 		super/*) dev=$(logical_dev "${source#super/}") ;;
 		*) dev=$(part_dev "$source") ;;
 		esac || { say "no $source"; continue; }
