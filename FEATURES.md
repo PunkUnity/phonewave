@@ -389,22 +389,22 @@ last.
 
 | Feature | Status | Tested | Notes |
 | --- | --- | --- | --- |
-| Boot | works | 2026-12-31, 7.4.0-devices5, user | `boot_b`, with Android on slot A and Denial in a partition of its own (`denial`). The bootloader is ripcurrentpro-17.0-16433847, the board MP1.0 |
+| Boot | works | 2026-12-31, 7.4.0-devices5, user / 2026-12-31, 7.4.0-devices6, probe | `boot_b`, with Android on slot A and Denial in a partition of its own (`denial`). The bootloader is ripcurrentpro-17.0-16433847, the board MP1.0 |
 | Display | works | 2026-12-31, 7.4.0-devices5, user | Google KM4, 1344x2992 at 60 Hz. The 120 Hz mode is not set yet |
 | Brightness | works | 2026-12-31, 7.4.0-devices5, user | The slider in Settings |
 | Wake from screen off | ? | | |
-| GPU | ? | | Mali-G715 on panthor |
+| GPU | untested | | Mali-G715. panthor binds to it; what Denial draws with is not checked |
 | Touch | works | 2026-12-31, 7.4.0-devices5, user | Synaptics S3908 over SPI |
 | Keys | ? | | Power and volume |
-| Haptics | works | 2026-12-31, 7.4.0-devices5, user | CS40L26 with the firmware from the stock vendor partition |
+| Haptics | works | 2026-12-31, 7.4.0-devices5, user / 2026-12-31, 7.4.0-devices6, probe | CS40L26 with the firmware from the stock vendor partition |
 | Storage | works | 2026-12-31, 7.4.0-devices5, user | UFS |
-| USB device | works | 2026-12-31, 7.4.0-devices5, user | SSH over USB, from a PC and from another phone. The cable has to be in before the start: USB may not come back after unplugging |
+| USB device | works | 2026-12-31, 7.4.0-devices5, user / 2026-12-31, 7.4.0-devices6, probe | SSH over USB, from a PC and from another phone, also when the cable goes in after the start |
 | USB host | not started | | |
 | Video out (USB-C) | not started | | |
-| Charging | works | 2026-12-31, 7.4.0-devices5, user | The input limit from the USB-C port, the voltage by temperature. Charged from 70 % up at about 0.5 A; fast charging is not measured |
-| Battery | works | 2026-12-31, 7.4.0-devices5, user | MAX77779 fuel gauge: level, voltage and current |
-| Wi-Fi | works | 2026-12-31, 7.4.0-devices5 with the version 3 join parameters, user | BCM4390 on brcmfmac: scans, connects, and the internet works. Throughput and 6 GHz are not measured |
-| Bluetooth | partial | 2026-12-31, 7.4.0-devices5, probe | BCM4390 on hci_bcm: the firmware loads and BlueZ uses the adapter. Pairing is untested |
+| Charging | works | 2026-12-31, 7.4.0-devices5, user / 2026-12-31, 7.4.0-devices6, probe | The input limit from the USB-C port, the voltage by temperature. Charged from 70 % up at about 0.5 A; fast charging is not measured. From another phone it takes 5 V and 0.9 A, and the battery can drain while the phone is busy |
+| Battery | works | 2026-12-31, 7.4.0-devices5, user / 2026-12-31, 7.4.0-devices6, probe | MAX77779 fuel gauge: level, voltage and current |
+| Wi-Fi | works | 2026-12-31, 7.4.0-devices5, user / 2026-12-31, 7.4.0-devices6, probe | BCM4390 on brcmfmac with the version 3 join parameters: connects by itself after a start, and the internet works. Throughput and 6 GHz are not measured |
+| Bluetooth | partial | 2026-12-31, 7.4.0-devices6, probe | BCM4390 on hci_bcm: the firmware loads and BlueZ uses the adapter. Pairing is untested |
 | Speakers | not started | | Two CS35L41 amplifiers, behind the AoC |
 | Microphones | not started | | |
 | Headphone jack | none | | |
@@ -416,7 +416,7 @@ last.
 | GNSS | not started | | Runs through the modem |
 | NFC | not started | | |
 | Camera | in progress | | Main S5KGNK, ultrawide, telephoto and front IMX858. The Camera app opens and finds none |
-| Flashlight | untested | | LM3644 |
+| Flashlight | untested | | LM3644: the LED `white:torch` is there |
 | Video decode | not started | | |
 | Rotation | not started | | |
 | Light and proximity | not started | | |
