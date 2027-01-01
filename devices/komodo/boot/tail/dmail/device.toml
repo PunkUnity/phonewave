@@ -1,0 +1,24 @@
+# The S5400 on Shannon WWAN. Unlike the Pixel 6's and 7's, its carrier files
+# are in the vendor partition. The modem asks rfsd for them by their path on
+# stock.
+[sit]
+port = "wwan0sit0"
+confpack = "/vendor/firmware/carrierconfig"
+cfg_db = "/run/stock-firmware/vendor/firmware/carrierconfig/cfg.db"
+# LTE for now, as omamobile has it by default on the Pixels with this modem and
+# the S5300: 5G registered there but carried no data.
+nr_mode = 0
+# The tray is the modem's slot 1 and data is set up after registering, as on
+# the S5300.
+s5300 = true
+preferred_network_type = 9
+
+# IMS: what the modem's IMS stack is told about the phone, as the stock
+# build the firmware comes from names it.
+[ims]
+manufacturer = "Google"
+model = "Pixel 9 Pro XL"
+build = "CP4A.261205.008.B2"
+device = "komodo"
+release = "17"
+sdk = "37"

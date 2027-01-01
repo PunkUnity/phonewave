@@ -1,0 +1,9 @@
+# rfsd runs while the modem is up, and wants this (rfsd@.service.d).
+[Unit]
+Description=The modem came up well
+After=komodo-modem.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/sleep 60
+ExecStopPost=/usr/bin/rm -f /var/lib/komodo-modem/starting

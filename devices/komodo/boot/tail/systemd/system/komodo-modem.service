@@ -1,0 +1,10 @@
+[Unit]
+Description=Files for the start of the modem
+Before=dmail.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+RuntimeDirectory=komodo-modem
+StateDirectory=komodo-modem
+ExecStart=/usr/lib/modules/%v/libexec/modem-files

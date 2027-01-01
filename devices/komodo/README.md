@@ -5,8 +5,9 @@ image on linux-perpetua. Android stays on slot A, Denial runs from slot B.
 
 The port runs on the phone, beside Android: the display, the touchscreen,
 storage, USB, the battery, charging, brightness, Wi-Fi, vibration, the
-flashlight and the four cameras work, and Bluetooth starts. Audio, the
-fingerprint sensor, the modem and suspend do not work yet.
+flashlight and the four cameras work, and Bluetooth starts. The modem is
+described and can be started by hand, and has not been tried on the phone yet
+([Modem](#modem)). Audio, the fingerprint sensor and suspend do not work yet.
 [FEATURES.md](../../FEATURES.md) has the details.
 Tested on one phone, board MP1.0.
 
@@ -25,6 +26,8 @@ Private inputs live in the vault,
   `arm/mali/arch11.8/mali_csffw.bin` from linux-firmware.
 - `braun/braun`, with `SHA256SUMS`: `services/camera/braun` of this branch,
   built for aarch64. See [Cameras](#cameras).
+- `modem/{dmail,rfsd,shannon-rf}`, with `SHA256SUMS`: `services/modem` of this
+  branch, built for aarch64. See [Modem](#modem).
 - `boot/`: the built images.
 
 `boot/build-boot.sh N [--name NAME]` packs kernel release N into
@@ -65,6 +68,38 @@ The BCM4390, revision b1, on PCIe and a UART. Its firmware asks for version 3
 of the join parameters, which brcmfmac does not know upstream: it scans there
 and refuses every connect. The kernel branch adds that version.
 `radio-addr-bluetooth` gives the Bluetooth side its address.
+
+## Modem
+
+An S5400, on PCIe. linux-perpetua's `shannon` driver starts it, dmail talks to
+it over SIT, and rfsd serves it its files, as on the Pixel 6 and 7. None of its
+files are packed. `firmware/google/zumapro-modem/` in the tail links to them:
+
+- its image, in the modem partition of the Android on slot A;
+- its calibration, in efs and modem_userdata, and its signature, in persist.
+  These are F2FS and nothing can replace them: they are mounted read-only,
+  each through a read-only loop device. What the modem writes goes to a copy
+  in `/var/lib/rfsd`;
+- the radio configuration. The image has one for each kind of board, and
+  `shannon-rf` picks this board's before the start.
+
+The carrier files are in the vendor partition, `firmware/carrierconfig`.
+
+Nothing starts the modem at boot yet. By hand, with a SIM in the tray:
+
+```sh
+sudo systemctl start dmail
+journalctl -u komodo-modem -u dmail -u 'rfsd@*' -f
+```
+
+It starts once per boot of the phone; the kernel refuses a second start. A
+start that hangs or resets the phone leaves `/var/lib/komodo-modem/starting`,
+and the modem is not started again until that file is removed. The modem's logs
+can hold the phone's IMEI: do not post them as they are.
+
+The tray is the modem's first stack and the eSIM its second. Calls need the
+audio side, which is missing. So are GNSS, which runs inside the modem, and
+crash dumps.
 
 ## Cameras
 

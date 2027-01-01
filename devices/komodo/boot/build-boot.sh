@@ -39,6 +39,11 @@ cp -a $HERE/tail/. $T/device/
 install -Dm755 $V/braun/braun $T/device/libexec/braun
 mkdir -p $T/device/libexec/braun-sensors
 cp ${HERE:h:h:h}/services/camera/braun/sensors/*.toml $T/device/libexec/braun-sensors/
+# The modem service of this branch, for the same reason (dmail.service.d and
+# rfsd@.service.d).
+(cd $V/modem && sha256sum -c --quiet SHA256SUMS)
+install -m755 $V/modem/{dmail,rfsd,shannon-rf} $T/device/libexec/
+install -m755 ${HERE:h:h:h}/services/modem/dmail/packaging/modem-setup $T/device/libexec/
 ${HERE:h:h:h}/image/boot-tail $OUT $T/device $T/tail.erofs
 
 mkdir -p $V/boot

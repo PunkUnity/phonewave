@@ -1,0 +1,27 @@
+#!/bin/bash
+# What the modem needs before the kernel may start it: its files, and the
+# radio configuration of this board. Run by komodo-modem.service.
+#
+# A start that hangs or resets the phone must not repeat at every boot. This
+# leaves a note, which komodo-modem-up.service removes once the modem has
+# been up for a minute or the phone shuts down in order, and refuses where an
+# earlier boot left one.
+set -euo pipefail
+here=$(dirname "$0")
+images=/run/stock-firmware/modem/images/default
+out=${RUNTIME_DIRECTORY:?} note=${STATE_DIRECTORY:?}/starting
+boot=$(</proc/sys/kernel/random/boot_id)
+
+if [[ -e $note && $(<"$note") != "$boot" ]]; then
+	echo "the last start of the modem did not end well: not starting it. Remove $note to try again" >&2
+	exit 1
+fi
+systemctl start run-persist.mount
+for f in "$here"/../firmware/google/zumapro-modem/*; do
+	[[ ${f##*/} == rf_* || -s $f ]] && continue
+	echo "$(readlink "$f") is missing or empty" >&2
+	exit 1
+done
+"$here/shannon-rf" "$images" "$out"
+echo "$boot" > "$note"
+sync "$note"
