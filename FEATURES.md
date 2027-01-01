@@ -392,7 +392,7 @@ last.
 | Boot | works | 2026-12-31, 7.4.0-devices5, user / 2026-12-31, 7.4.0-devices6, probe | `boot_b`, with Android on slot A and Denial in a partition of its own (`denial`). The bootloader is ripcurrentpro-17.0-16433847, the board MP1.0 |
 | Display | works | 2026-12-31, 7.4.0-devices5, user | Google KM4, 1344x2992 at 60 Hz. The 120 Hz mode is not set yet |
 | Brightness | works | 2026-12-31, 7.4.0-devices5, user | The slider in Settings |
-| Wake from screen off | ? | | |
+| Wake from screen off | works | 2027-01-01, 7.4.0-devices14, user | Power key and double tap. The touch controller finds the taps itself while the panel is off |
 | GPU | works | 2026-12-31, 7.4.0-devices8, probe | Mali-G715 on panthor; braun makes its photos on it with panvk. Games are not tried yet |
 | Touch | works | 2026-12-31, 7.4.0-devices5, user | Synaptics S3908 over SPI |
 | Keys | ? | | Power and volume |
@@ -405,7 +405,7 @@ last.
 | Battery | works | 2026-12-31, 7.4.0-devices5, user / 2026-12-31, 7.4.0-devices6, probe | MAX77779 fuel gauge: level, voltage and current. Up to devices10 it went from 70 to 30 % in a few hours with the screen off. devices11 has the cores' deep idle state, energy-aware scheduling and a slower memory interface for that; the saving is not measured yet |
 | Wi-Fi | works | 2026-12-31, 7.4.0-devices5, user / 2026-12-31, 7.4.0-devices6, probe | BCM4390 on brcmfmac with the version 3 join parameters: connects by itself after a start, and the internet works. Throughput and 6 GHz are not measured |
 | Bluetooth | partial | 2026-12-31, 7.4.0-devices6, probe | BCM4390 on hci_bcm: the firmware loads and BlueZ uses the adapter. Pairing is untested |
-| Speakers | in progress | 2026-12-31, 7.4.0-devices12, user, probe | Two CS35L41 amplifiers, behind the AoC. They play only through Cirrus's protection firmware with the phone's own calibration, and it runs on both. Silent in devices12; devices13 has the fix, not heard yet. Started by hand first (devices/komodo/README.md) |
+| Speakers | works | 2027-01-01, 7.4.0-devices13, user, probe / 2027-01-01, 7.4.0-devices14, user | Two CS35L41 amplifiers, behind the AoC. They play only through Cirrus's protection firmware with the phone's own calibration. Apps play, and the volume slider works. Switched on once by hand, then started at every boot (devices/komodo/README.md) |
 | Microphones | works | 2026-12-31, 7.4.0-devices12, probe | Recorded by the AoC: both channels hear the room. No app has recorded yet |
 | Headphone jack | none | | |
 | Mobile data | in progress | 2026-12-31, 7.4.0-devices10, probe | S5400 on shannon, dmail and rfsd, started by hand: online within 3 s, all ports there, SIM read, radio on, then searching. No SIM with a live plan was in it, so registration and data are not tried. 5G is off |
@@ -418,9 +418,9 @@ last.
 | Camera | partial | 2026-12-31, 7.4.0-devices9, user, probe | Main S5KGNK 4080x3072, ultrawide and telephoto IMX858 4032x3024, front IMX858 3840x2736, through gs201-csis. All four take photos through braun, and the Camera app works. Main and ultrawide focus. Colours, contrast and lens shading are tuned, and in the boot image since devices10. No white balance table, no focus for telephoto and front, no stabilizer. Needs five files made from the phone's own vendor partition (devices/komodo/README.md) |
 | Flashlight | works | 2026-12-31, 7.4.0-devices6, user | LM3644, the quick tile |
 | Video decode | not started | | |
-| Rotation | untested | | ICM45631 behind the AoC, through steinerd. Needs the AoC running |
-| Light and proximity | untested | | TMD3733 behind the AoC, through steinerd |
-| Compass and gyroscope | untested | | MMC5616 and ICM45631 behind the AoC, through steinerd |
+| Rotation | works | 2027-01-01, 7.4.0-devices13, user / 2027-01-01, 7.4.0-devices14, user | ICM45631 behind the AoC, through steinerd. Needs the AoC running. Denial starts with automatic rotation off: the quick tile turns it on |
+| Light and proximity | partial | 2027-01-01, 7.4.0-devices13, probe | TMD3733 behind the AoC, through steinerd. Light follows the room; proximity is there, not tried yet |
+| Compass and gyroscope | untested | 2027-01-01, 7.4.0-devices13, probe | MMC5616 and ICM45631 behind the AoC. steinerd finds both, their values are not checked yet |
 | Fingerprint | not started | | QFS4008 |
 | Suspend | not started | | Turned off in the image |
 | Cooling | ? | | |

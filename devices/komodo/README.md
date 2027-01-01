@@ -5,10 +5,11 @@ image on linux-perpetua. Android stays on slot A, Denial runs from slot B.
 
 The port runs on the phone, beside Android: the display, the touchscreen,
 storage, USB, the battery, charging, brightness, Wi-Fi, vibration, the
-flashlight and the four cameras work, and Bluetooth starts. The modem starts
-and reads the SIM, and has not been in a network yet ([Modem](#modem)). The
-sound can be started by hand, and has not been tried on the phone yet
-([Audio](#audio)). The fingerprint sensor and suspend do not work yet.
+flashlight and the four cameras work, and Bluetooth starts. So do the
+speakers, automatic rotation and the light sensor, once the sound is switched
+on ([Audio](#audio)), and a double tap wakes the screen. The modem starts and
+reads the SIM, and has not been in a network yet ([Modem](#modem)). The
+fingerprint sensor and suspend do not work yet.
 [FEATURES.md](../../FEATURES.md) has the details.
 Tested on one phone, board MP1.0.
 
@@ -122,11 +123,10 @@ the earpiece, the left channel) and the bottom one (the right), and records
 the microphones. The kernel's card is "Pixel 9 Pro XL" (id XL), and the
 profile `services/audio/ucm/ucm2/Google/zumapro/Pixel-9-Pro-XL/`.
 
-On the phone, with 7.4.0-devices12, the AoC started at the first try, both
-amplifiers ran the protection and the microphones recorded the room. Every
-playback stayed silent: this AoC drops what was written before a stream
-starts. The sound driver waits for the start since devices13, which has not
-run on the phone yet.
+This AoC drops what was written before a stream starts, so every playback
+stayed silent up to 7.4.0-devices12. The sound driver waits for the start
+since devices13: both speakers play, the microphones hear them, and apps have
+sound and volume.
 
 Nothing starts the AoC until `/var/lib/komodo-sound/on` exists:
 
@@ -169,7 +169,8 @@ The sensors hang off the AoC as well, which runs Google's USF sensor
 framework: no AoC, no sensors. steinerd (`services/sensors/steinerd`) loads
 the sensor registry into it, `steinerd/usf/registry` in the tail, and offers
 the accelerometer, which turns the screen, gyroscope, compass, light,
-proximity and barometer on D-Bus. Not run on the phone yet.
+proximity and barometer on D-Bus. On the phone the AoC offers 40 sensors, the
+screen turns with the phone and the light sensor follows the room.
 
 The registry is the stock one, read from the phone's own vendor partition,
 with the phone's factory calibration from persist, and is in no repository.
@@ -178,6 +179,12 @@ dark screen. `komodo-sensors.service` leaves that out of the copy steinerd
 loads, in `/run/komodo-sensors`: the kernel drives the touchscreen alone.
 
 Automatic rotation starts turned off in Denial: the quick tile turns it on.
+
+## Double tap
+
+While the panel is off, the touch controller's firmware looks for taps on its
+own, and the driver (`synaptics_tcm`) wakes the screen on the second within
+half a second. Its limits for a tap are close to the stock system's.
 
 ## Cameras
 
