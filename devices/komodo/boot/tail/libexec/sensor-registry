@@ -1,0 +1,25 @@
+#!/bin/bash
+# Puts the stock sensor registry where steinerd/usf/registry names it, without
+# the touchscreen. Run by komodo-sensors.service.
+#
+# Stock's scripts hand the touch controller to the always-on compute too, for
+# its gestures on a dark screen, and have both sides take turns on its bus. The
+# kernel drives it alone here: the AoC never hears of it.
+set -euo pipefail
+from=${1:-/run/stock-firmware/vendor/etc/sensors/registry} to=${2:-/run/komodo-sensors}
+mkdir -p "$to"
+for f in komodo_common komodo_dvt append/motion_state append/power; do
+	# A node is its "+/path" line and what follows, up to the next one.
+	awk '
+		/^\+/ { touch = $1 == "+/dev/s3908/0" || $1 == "+/dev/spi/2" || $1 == "+/tbn" }
+		touch || $1 ~ /^(single_tap|long_press)_enable=/ { next }
+		{ print }
+	' "$from/$f.reg" > "$to/${f##*/}.reg"
+done
+grep -q '^+/dev/icm45631/0/accel' "$to/komodo_common.reg" ||
+	{ echo "no accelerometer in the stock registry" >&2; exit 1; }
+if grep -qE '^[^#]*(s3908|spi2)' "$to"/*.reg; then
+	echo "the touchscreen is still in the registry" >&2
+	rm -f "$to"/*.reg
+	exit 1
+fi

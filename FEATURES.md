@@ -418,9 +418,9 @@ last.
 | Camera | partial | 2026-12-31, 7.4.0-devices9, user, probe | Main S5KGNK 4080x3072, ultrawide and telephoto IMX858 4032x3024, front IMX858 3840x2736, through gs201-csis. All four take photos through braun, and the Camera app works. Main and ultrawide focus. Colours, contrast and lens shading are tuned, and in the boot image since devices10. No white balance table, no focus for telephoto and front, no stabilizer. Needs five files made from the phone's own vendor partition (devices/komodo/README.md) |
 | Flashlight | works | 2026-12-31, 7.4.0-devices6, user | LM3644, the quick tile |
 | Video decode | not started | | |
-| Rotation | not started | | |
-| Light and proximity | not started | | |
-| Compass and gyroscope | not started | | |
+| Rotation | untested | | ICM45631 behind the AoC, through steinerd. Needs the AoC running |
+| Light and proximity | untested | | TMD3733 behind the AoC, through steinerd |
+| Compass and gyroscope | untested | | MMC5616 and ICM45631 behind the AoC, through steinerd |
 | Fingerprint | not started | | QFS4008 |
 | Suspend | not started | | Turned off in the image |
 | Cooling | ? | | |

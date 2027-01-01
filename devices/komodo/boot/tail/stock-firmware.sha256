@@ -9,3 +9,7 @@ c00be6e0568755a4482b55379c9d31b9bf938c925ebfdcdbabbed1da39bbf3a6  cs40l26.bin
 e56c28f6ca94f35d2162d707dabfec8480d0c9ca6d95a6322524aadff7c0c397  cirrus/cs35l41-dsp1-spk-prot-komodo.wmfw
 e5f7b89cc2a7b4e5f1099191ff47d95da51f33c10cc10554482d23f02a4b22f9  cirrus/cs35l41-dsp1-spk-prot-komodo.bin
 1fe5add63e25ad29b869aa4e502c0fb436ef7772aacdaaeba89a6926f06f5379  cirrus/cs35l41-dsp1-spk-prot-komodo-r.bin
+80d06782a83ebada0ebdc2996f134f0d21c14cbf3e4344f16002fc71bf4a92cb  /run/stock-firmware/vendor/etc/sensors/registry/komodo_common.reg
+78e96de93d185f0bc34de5500609b6fe50366be0d33be46dea8319fd928e6ae9  /run/stock-firmware/vendor/etc/sensors/registry/komodo_dvt.reg
+91d48735d10257135b6a966c34cb9b0d6eab1c9f6eb720a46794737bed92343c  /run/stock-firmware/vendor/etc/sensors/registry/append/motion_state.reg
+e8a0e225eebbe1a6a6358ccff8501470d79b4891f94ebfc31f73e9d3e85c636c  /run/stock-firmware/vendor/etc/sensors/registry/append/power.reg

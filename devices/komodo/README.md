@@ -163,6 +163,22 @@ both from this branch: a drop-in starts its `libexec/cs35l41-protection`, and
 `komodo-ucm.service` puts the profile beside the image's in
 `/run/komodo-ucm2`, where the user's sound services then look.
 
+## Sensors
+
+The sensors hang off the AoC as well, which runs Google's USF sensor
+framework: no AoC, no sensors. steinerd (`services/sensors/steinerd`) loads
+the sensor registry into it, `steinerd/usf/registry` in the tail, and offers
+the accelerometer, which turns the screen, gyroscope, compass, light,
+proximity and barometer on D-Bus. Not run on the phone yet.
+
+The registry is the stock one, read from the phone's own vendor partition,
+with the phone's factory calibration from persist, and is in no repository.
+Stock's scripts also hand the touchscreen to the AoC, for its gestures on a
+dark screen. `komodo-sensors.service` leaves that out of the copy steinerd
+loads, in `/run/komodo-sensors`: the kernel drives the touchscreen alone.
+
+Automatic rotation starts turned off in Denial: the quick tile turns it on.
+
 ## Cameras
 
 The main camera is a Samsung S5KGNK, the ultrawide, the telephoto and the front

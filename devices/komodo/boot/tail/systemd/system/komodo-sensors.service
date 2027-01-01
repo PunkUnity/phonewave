@@ -1,0 +1,10 @@
+# The stock sensor registry, without the touchscreen, for steinerd.
+[Unit]
+Description=Sensor registry of the Pixel 9 Pro XL
+Before=steinerd.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+TimeoutStartSec=15
+ExecStart=/usr/lib/modules/%v/libexec/sensor-registry

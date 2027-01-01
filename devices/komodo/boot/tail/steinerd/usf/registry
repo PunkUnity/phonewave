@@ -1,0 +1,20 @@
+# The sensor registry steinerd loads into USF on the AoC, as the stock
+# SensorHal::LoadRegistry does. The board's CDT (product 8, stage 6, major 1:
+# MP1.0) and no MLB number.
+cdt 0x86100
+mlb -1
+# The phone's own stock scripts, from its vendor partition, without the
+# touchscreen (libexec/sensor-registry). The AoC skips a script whose CDT
+# filter does not match: of the vendor's, these apply to this board.
+script /run/komodo-sensors/komodo_common.reg
+script /run/komodo-sensors/komodo_dvt.reg
+script /run/komodo-sensors/motion_state.reg
+script /run/komodo-sensors/power.reg
+# This phone's factory calibration, from its persist partition.
+calibration /run/persist/sensors/registry/icm45631_accel_fac_cal.reg
+calibration /run/persist/sensors/registry/icm45631_gyro_fac_cal.reg
+calibration /run/persist/sensors/registry/icp20100_baro_fac_cal.reg
+calibration /run/persist/sensors/registry/tmd3733_als_fac_cal.reg
+calibration /run/persist/sensors/registry/tmd3733_prox_fac_cal.reg
+calibration /run/persist/sensors/registry/vd6282_rls_fac_cal.reg
+calibration /run/persist/sensors/registry/vd6282_spectral_fac_cal.reg
