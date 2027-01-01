@@ -508,12 +508,18 @@ impl Default for Tone {
 }
 
 impl Tone {
+    /// The curve with the device's contrast.
     pub fn new() -> Self {
+        Self::with_contrast(crate::profile::contrast())
+    }
+
+    fn with_contrast(contrast: f32) -> Self {
         let mut lut = Vec::with_capacity(TONE_LUT_LEN);
         lut.push(0);
         for index in 1..TONE_LUT_LEN {
             let bits = TONE_BIT_BASE + ((index as u32) << TONE_BIT_SHIFT);
             let light = f32::from_bits(bits).min(TONE_RANGE);
+            let light = contrasted(light, contrast);
             lut.push((srgb(tone_curve(light)) * 255.0 + 0.5) as u8);
         }
         Self { lut }
@@ -538,6 +544,19 @@ impl Tone {
     pub fn lut(&self) -> &[u8] {
         &self.lut
     }
+}
+
+/// Middle grey, which contrast leaves where it is.
+const MIDDLE_GREY: f32 = 0.18;
+
+/// Scene light with `contrast` about middle grey: that many times the stops
+/// from it. Over 1, the dark gets darker, the light lighter and colours
+/// stronger, as each channel goes through it.
+fn contrasted(light: f32, contrast: f32) -> f32 {
+    if contrast == 1.0 {
+        return light;
+    }
+    MIDDLE_GREY * (light / MIDDLE_GREY).powf(contrast)
 }
 
 /// `TONE_POINTS` as a monotone cubic (Fritsch-Carlson) in log-log.
@@ -1552,7 +1571,10 @@ pub fn spot_luminance(bgra: &[u8], width: usize, height: usize, x: f32, y: f32) 
     }
     static LUT: std::sync::OnceLock<[f32; 256]> = std::sync::OnceLock::new();
     let lut = LUT.get_or_init(|| {
-        std::array::from_fn(|code| inv_tone_curve(srgb_to_linear(code as f32 / 255.0)))
+        let back = 1.0 / crate::profile::contrast();
+        std::array::from_fn(|code| {
+            contrasted(inv_tone_curve(srgb_to_linear(code as f32 / 255.0)), back)
+        })
     });
 
     let half = (width.min(height) / 10).max(1);
@@ -1876,7 +1898,7 @@ mod tests {
 
     use super::{
         Exposure, Rendering, Stats, TARGET_MEAN, TONE_POINTS, TONE_RANGE, Tone, balance_manual,
-        clipped_light, lift, manual_exposure, meter, meter_with_ev, spot_luminance, tone_curve,
+        clipped_light, contrasted, lift, manual_exposure, meter, meter_with_ev, spot_luminance, tone_curve,
     };
 
     fn test_camera() -> Camera {
@@ -2085,6 +2107,20 @@ mod tests {
         balance_manual(6500.0, &mut r, &tuned, 1.0);
         assert!((r.wb[0] - 1.0 / 0.45).abs() < 1e-3);
         assert!((r.wb[2] - 1.0 / 0.75).abs() < 1e-3);
+    }
+
+    #[test]
+    fn contrast_turns_about_middle_grey() {
+        let (flat, strong) = (Tone::with_contrast(1.0), Tone::with_contrast(1.25));
+        let show = |tone: &Tone, light: f32| i32::from(tone.display([light; 3])[1]);
+        assert!((show(&strong, 0.18) - show(&flat, 0.18)).abs() <= 1);
+        assert!(show(&strong, 0.03) < show(&flat, 0.03) - 5);
+        assert!(show(&strong, 0.7) > show(&flat, 0.7) + 5);
+        assert!(strong.lut().windows(2).all(|pair| pair[0] <= pair[1]));
+        for light in [0.01, 0.18, 0.9] {
+            let back = contrasted(contrasted(light, 1.25), 1.0 / 1.25);
+            assert!((back / light - 1.0).abs() < 1e-4, "{light}: {back}");
+        }
     }
 
     #[test]

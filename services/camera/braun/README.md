@@ -121,6 +121,9 @@ with the look, and the tone. The same pass gathers the statistics:
   tones, highlights rolling off, and light past clipping reaching white. A
   cell near clipping goes to white only when it is near grey (a light
   source); a saturated colour that clips keeps its colour.
+  A device whose pictures come out flat can put a number over 1 in the
+  tail's `braun/contrast`: light then lies that many times its stops from
+  middle grey before the curve, in the preview and the photo.
 - **Focus:** a contrast sweep where the camera has a lens. Coarse over the
   travel, then fine around the best position. It runs when the camera opens
   and on every focus request.

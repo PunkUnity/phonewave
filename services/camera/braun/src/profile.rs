@@ -220,6 +220,28 @@ pub fn follow_orientation() -> bool {
         .is_some_and(|source| source.trim() == "steinerd")
 }
 
+/// The contrast the device's pictures get on top of the tone curve: a number
+/// from 0.5 to 2 in `braun/contrast`, 1 (as the curve is) without one. Read
+/// once, as the GPU keeps one curve for all cameras.
+pub fn contrast() -> f32 {
+    static CONTRAST: std::sync::OnceLock<f32> = std::sync::OnceLock::new();
+    *CONTRAST.get_or_init(|| {
+        calibration_path(Path::new("contrast"))
+            .and_then(|path| std::fs::read_to_string(path).ok())
+            .map_or(1.0, |source| {
+                parse_contrast(&source).unwrap_or_else(|| {
+                    eprintln!("braun: contrast is a number from 0.5 to 2: ignoring it");
+                    1.0
+                })
+            })
+    })
+}
+
+fn parse_contrast(source: &str) -> Option<f32> {
+    let contrast = source.trim().parse().ok()?;
+    (0.5..=2.0).contains(&contrast).then_some(contrast)
+}
+
 impl Calibration {
     /// Its colour, checked: every list warm to cool, every map the grid's size.
     pub fn colour(&self) -> Result<Colour, String> {
@@ -275,7 +297,15 @@ impl Calibration {
 
 #[cfg(test)]
 mod tests {
-    use super::{Calibration, SensorProfile};
+    use super::{Calibration, SensorProfile, parse_contrast};
+
+    #[test]
+    fn contrast_is_a_number_in_range() {
+        assert_eq!(parse_contrast("1.25\n"), Some(1.25));
+        for wrong in ["", "high", "0", "-1", "2.5", "NaN", "inf"] {
+            assert_eq!(parse_contrast(wrong), None, "{wrong}");
+        }
+    }
 
     #[test]
     fn sensor_profiles_parse() {
@@ -308,6 +338,10 @@ mod tests {
                     continue;
                 }
                 let text = std::fs::read_to_string(&path).unwrap();
+                if path.ends_with("contrast") {
+                    assert!(parse_contrast(&text).is_some(), "{}", path.display());
+                    continue;
+                }
                 if path.extension().is_some_and(|ext| ext == "isp") {
                     let _: super::Processing = toml::from_str(&text).unwrap();
                     continue;
