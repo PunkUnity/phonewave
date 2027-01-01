@@ -415,7 +415,7 @@ last.
 | VoLTE | not started | | |
 | GNSS | not started | | Runs through the modem |
 | NFC | not started | | |
-| Camera | partial | 2026-12-31, 7.4.0-devices9, user, probe | Main S5KGNK 4080x3072, ultrawide and telephoto IMX858 4032x3024, front IMX858 3840x2736, through gs201-csis. All four take photos through braun, and the Camera app works. Main and ultrawide focus. Untuned: pale colours. No focus for telephoto and front, no stabilizer. Needs five files made from the phone's own vendor partition (devices/komodo/README.md) |
+| Camera | partial | 2026-12-31, 7.4.0-devices9, user, probe | Main S5KGNK 4080x3072, ultrawide and telephoto IMX858 4032x3024, front IMX858 3840x2736, through gs201-csis. All four take photos through braun, and the Camera app works. Main and ultrawide focus. Colours, contrast and lens shading are tuned and were tried from `/etc/braun`; the boot image of kernel 9 does not have them yet. No white balance table, no focus for telephoto and front, no stabilizer. Needs five files made from the phone's own vendor partition (devices/komodo/README.md) |
 | Flashlight | works | 2026-12-31, 7.4.0-devices6, user | LM3644, the quick tile |
 | Video decode | not started | | |
 | Rotation | not started | | |

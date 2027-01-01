@@ -72,8 +72,10 @@ The main camera is a Samsung S5KGNK, the ultrawide, the telephoto and the front
 one are Sony IMX858. All four end at the Tensor G4's own receiver, which
 `gs201-csis` drives, and braun makes the pictures. The main and the ultrawide
 camera focus. The telephoto and the front one have no focus driver yet, and
-neither has the stabilizer. The colours are not tuned: there is no colour
-matrix and no white balance table yet, so photos look paler than Android's.
+neither has the stabilizer. Lens shading is measured on this phone. The colour
+matrices are those of related sensors and there is no white balance table yet,
+so a warm lamp comes out more neutral than on Android. `braun/contrast` gives
+the pictures deeper darks than braun's own curve.
 
 The image's braun does not know this receiver and these sensors yet. The tail
 brings the one from this branch in `libexec/`, and a drop-in for
@@ -158,7 +160,14 @@ data:
 
 ## Credits
 
-The kernel's support for this phone builds on the work of W4HO,
-marksikorsky and others in [linux-omamobile](https://github.com/omamobile/linux-omamobile),
-and of luisyr1 in [komodo-postmarketos](https://github.com/luisyr1/komodo-postmarketos),
-who proved it on the phone.
+Most of the kernel's support for this phone is the work of W4HO, marksikorsky,
+Brett-Michael Green, Derek Ross and others in
+[linux-omamobile](https://github.com/omamobile/linux-omamobile), and of Luisyr
+in [komodo-postmarketos](https://github.com/luisyr1/komodo-postmarketos), the
+first Linux on this phone. Each commit names its author and its source.
+
+The cameras build on coffeecode's support for Google's receiver in braun
+(denialwm/phonewave#72). For [Omamobile](https://github.com/omamobile/omamobile),
+marksikorsky measured the lens shading and Magnus Eickhoff the matrix of the
+main camera's sibling. Martin Farias brought the IMX766's matrix to
+`devices/ai2202`.
