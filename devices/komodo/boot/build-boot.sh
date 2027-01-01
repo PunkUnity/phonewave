@@ -33,6 +33,12 @@ trap 'rm -rf $T' EXIT
 mkdir -p $T/device/firmware
 cp -a $HERE/tail/. $T/device/
 (cd $V/firmware/tail && find . -type f ! -name SHA256SUMS -print0 | cpio -0 -pdm --quiet $T/device/firmware)
+# The camera service of this branch, until the image's own knows these cameras
+# (tail/systemd/system/braun.service.d).
+(cd $V/braun && sha256sum -c --quiet SHA256SUMS)
+install -Dm755 $V/braun/braun $T/device/libexec/braun
+mkdir -p $T/device/libexec/braun-sensors
+cp ${HERE:h:h:h}/services/camera/braun/sensors/*.toml $T/device/libexec/braun-sensors/
 ${HERE:h:h:h}/image/boot-tail $OUT $T/device $T/tail.erofs
 
 mkdir -p $V/boot

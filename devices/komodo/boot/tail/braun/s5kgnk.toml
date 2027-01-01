@@ -1,0 +1,4 @@
+# The Pixel 9 Pro XL's main camera: the Samsung S5KGNK with its AK7375 focus
+# motor, on the lens the app calls 1x. Colours are not tuned yet.
+role = "main"
+zoom = 1.0

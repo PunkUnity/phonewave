@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Make the five camera files of the Pixel 9 Pro XL from the phone's own camera
+# library: the settings of the four sensors and of the receiver. They are
+# Google's, so they stay with the phone's owner. See devices/komodo/README.md.
+# Usage: camera-data EXTRACTOR APEX OUTPUT_DIR
+#   EXTRACTOR  omamobile's tools/extract-camera-data, in the version below
+#   APEX       com.google.pixel.camera.hal.apex from the phone's vendor partition
+set -euo pipefail
+extract=$(realpath "${1:?usage: camera-data EXTRACTOR APEX OUTPUT_DIR}")
+apex=$(realpath "${2:?usage: camera-data EXTRACTOR APEX OUTPUT_DIR}")
+out=${3:?usage: camera-data EXTRACTOR APEX OUTPUT_DIR}
+digest=5ad83a6a202ca821f0577e33e39bb7b4217900add78c70fcc1f897bee936e427
+[[ $(sha256sum <"$extract" | cut -d' ' -f1) == "$digest" ]] ||
+  { echo "camera-data: not the extractor version this was made for" >&2; exit 1; }
+umask 077
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+unzip -q "$apex" apex_payload.img -d "$tmp"
+debugfs -R "dump /lib64/liblyric_hwl.so $tmp/hal.so" "$tmp/apex_payload.img" 2>/dev/null
+[[ -s $tmp/hal.so ]] || { echo "camera-data: no camera library in $apex" >&2; exit 1; }
+rm "$tmp/apex_payload.img"
+
+make() { # SENSOR [OPTION]: the tool's own text only matters when it fails
+  python3 "$extract" --hal "$tmp/hal.so" --sensor "$1" "${@:2}" -d "$tmp/data" >"$tmp/log" 2>&1 ||
+    { cat "$tmp/log" >&2; exit 1; }
+}
+for sensor in imx858-uw imx858-tele imx858-front s5kgnk; do make "$sensor" --no-phy; done
+make none
+mkdir -p "$out"
+while read -r made name; do
+  [[ -s $tmp/data/$made ]] || { echo "camera-data: $made was not made" >&2; exit 1; }
+  install -m644 "$tmp/data/$made" "$out/$name"
+done <<'NAMES'
+s5kgnk-main.bin komodo-s5kgnk-main.bin
+imx858-uw.bin komodo-imx858-uw.bin
+imx858-tele.bin komodo-imx858-tele.bin
+imx858-front.bin komodo-imx858-front.bin
+zumapro-dcphy.bin komodo-dcphy.bin
+NAMES
+echo "camera-data: five files in $out"

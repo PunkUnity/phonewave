@@ -1,0 +1,4 @@
+# The telephoto: a Sony IMX858 behind a prism. Its focus and stabilizer have no
+# driver yet, so close things are not sharp. Colours are not tuned yet.
+role = "telephoto"
+zoom = 5.0

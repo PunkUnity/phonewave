@@ -393,7 +393,7 @@ last.
 | Display | works | 2026-12-31, 7.4.0-devices5, user | Google KM4, 1344x2992 at 60 Hz. The 120 Hz mode is not set yet |
 | Brightness | works | 2026-12-31, 7.4.0-devices5, user | The slider in Settings |
 | Wake from screen off | ? | | |
-| GPU | untested | | Mali-G715. panthor binds to it; what Denial draws with is not checked |
+| GPU | works | 2026-12-31, 7.4.0-devices8, probe | Mali-G715 on panthor; braun makes its photos on it with panvk. Games are not tried yet |
 | Touch | works | 2026-12-31, 7.4.0-devices5, user | Synaptics S3908 over SPI |
 | Keys | ? | | Power and volume |
 | Haptics | works | 2026-12-31, 7.4.0-devices5, user / 2026-12-31, 7.4.0-devices6, probe | CS40L26 with the firmware from the stock vendor partition |
@@ -415,8 +415,8 @@ last.
 | VoLTE | not started | | |
 | GNSS | not started | | Runs through the modem |
 | NFC | not started | | |
-| Camera | in progress | | Main S5KGNK, ultrawide, telephoto and front IMX858. The Camera app opens and finds none |
-| Flashlight | untested | | LM3644: the LED `white:torch` is there |
+| Camera | partial | 2026-12-31, 7.4.0-devices9, user, probe | Main S5KGNK 4080x3072, ultrawide and telephoto IMX858 4032x3024, front IMX858 3840x2736, through gs201-csis. All four take photos through braun, and the Camera app works. Main and ultrawide focus. Untuned: pale colours. No focus for telephoto and front, no stabilizer. Needs five files made from the phone's own vendor partition (devices/komodo/README.md) |
+| Flashlight | works | 2026-12-31, 7.4.0-devices6, user | LM3644, the quick tile |
 | Video decode | not started | | |
 | Rotation | not started | | |
 | Light and proximity | not started | | |

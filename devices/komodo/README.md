@@ -4,9 +4,10 @@ Google Tensor G4 (zumapro), Mali-G715, 16 GB RAM, UFS. The shared Phonewave
 image on linux-perpetua. Android stays on slot A, Denial runs from slot B.
 
 The port runs on the phone, beside Android: the display, the touchscreen,
-storage, USB, the battery, charging, brightness, Wi-Fi and vibration work, and
-Bluetooth starts. Audio, the cameras, the fingerprint sensor, the modem and
-suspend do not work yet. [FEATURES.md](../../FEATURES.md) has the details.
+storage, USB, the battery, charging, brightness, Wi-Fi, vibration, the
+flashlight and the four cameras work, and Bluetooth starts. Audio, the
+fingerprint sensor, the modem and suspend do not work yet.
+[FEATURES.md](../../FEATURES.md) has the details.
 Tested on one phone, board MP1.0.
 
 The kernel replaces the bootloader's device tree with its own (FDT handoff).
@@ -22,6 +23,8 @@ Private inputs live in the vault,
   GrapheneOS 2026122600, the template of the header and footer.
 - `firmware/tail/`, with `SHA256SUMS`, laid out as the tail's `firmware/`:
   `arm/mali/arch11.8/mali_csffw.bin` from linux-firmware.
+- `braun/braun`, with `SHA256SUMS`: `services/camera/braun` of this branch,
+  built for aarch64. See [Cameras](#cameras).
 - `boot/`: the built images.
 
 `boot/build-boot.sh N [--name NAME]` packs kernel release N into
@@ -62,6 +65,39 @@ The BCM4390, revision b1, on PCIe and a UART. Its firmware asks for version 3
 of the join parameters, which brcmfmac does not know upstream: it scans there
 and refuses every connect. The kernel branch adds that version.
 `radio-addr-bluetooth` gives the Bluetooth side its address.
+
+## Cameras
+
+The main camera is a Samsung S5KGNK, the ultrawide, the telephoto and the front
+one are Sony IMX858. All four end at the Tensor G4's own receiver, which
+`gs201-csis` drives, and braun makes the pictures. The main and the ultrawide
+camera focus. The telephoto and the front one have no focus driver yet, and
+neither has the stabilizer. The colours are not tuned: there is no colour
+matrix and no white balance table yet, so photos look paler than Android's.
+
+The image's braun does not know this receiver and these sensors yet. The tail
+brings the one from this branch in `libexec/`, and a drop-in for
+`braun.service` starts it. Both go once the image's own has the support.
+
+The kernel needs five files with Google's settings for the sensors and the
+receiver. They are not ours to give away, so they are in no download. Each
+owner makes them once from the camera library in the phone's vendor partition,
+on a computer with Python 3, `unzip` and `debugfs` (e2fsprogs), with the
+extractor of omamobile:
+
+```sh
+base=https://raw.githubusercontent.com/omamobile/omamobile/f3aeb4b79a40a16c2b2f149f56b83c21af7ddb7c/tools
+curl -fsSLO "$base/extract-camera-data"
+curl -fsSLO "$base/camera-requirements.txt"
+python3 -m venv env && . env/bin/activate
+pip install --require-hashes --only-binary :all: -r camera-requirements.txt
+scp USER@10.77.71.2:/run/stock-firmware/vendor/apex/com.google.pixel.camera.hal.apex .
+devices/komodo/boot/camera-data extract-camera-data com.google.pixel.camera.hal.apex camera-files
+```
+
+They go to `/usr/lib/firmware/updates/google/zumapro-camera/` on the phone,
+where updates leave them alone. Without them the phone starts as usual and has
+no cameras.
 
 ## Installing
 

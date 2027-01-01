@@ -1,0 +1,4 @@
+# The ultrawide: a Sony IMX858. Three of the phone's cameras have this sensor;
+# this one is told apart by its receiver. Colours are not tuned yet.
+role = "ultrawide"
+zoom = 0.5
