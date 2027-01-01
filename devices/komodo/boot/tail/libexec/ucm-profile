@@ -1,0 +1,11 @@
+#!/bin/bash
+# Puts this phone's sound profile beside the image's, in a copy under /run,
+# and has the user's sound services read that. Run by komodo-ucm.service.
+# It steps aside once the image has the profile itself.
+set -euo pipefail
+image=/usr/share/alsa/ucm2 ours=$(dirname "$0")/../ucm2 both=/run/komodo-ucm2
+[[ ! -e "$image/conf.d/gs101/Pixel 9 Pro XL.conf" ]] || exit 0
+mkdir -p "$both" /run/environment.d
+cp -a "$image/." "$both/"
+cp -r "$ours/." "$both/"
+echo "ALSA_CONFIG_UCM2=$both" > /run/environment.d/60-komodo-ucm.conf

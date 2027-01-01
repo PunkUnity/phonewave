@@ -1,0 +1,11 @@
+# The sound card's profile, until alsa-ucm-phonewave has it. Before anybody
+# signs in: the user's services read where it is as they start.
+[Unit]
+Description=Sound profile of the Pixel 9 Pro XL
+Before=systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+TimeoutStartSec=15
+ExecStart=/usr/lib/modules/%v/libexec/ucm-profile

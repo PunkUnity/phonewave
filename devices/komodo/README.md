@@ -6,8 +6,9 @@ image on linux-perpetua. Android stays on slot A, Denial runs from slot B.
 The port runs on the phone, beside Android: the display, the touchscreen,
 storage, USB, the battery, charging, brightness, Wi-Fi, vibration, the
 flashlight and the four cameras work, and Bluetooth starts. The modem starts
-and reads the SIM, and has not been in a network yet ([Modem](#modem)). Audio,
-the fingerprint sensor and suspend do not work yet.
+and reads the SIM, and has not been in a network yet ([Modem](#modem)). The
+sound can be started by hand, and has not been tried on the phone yet
+([Audio](#audio)). The fingerprint sensor and suspend do not work yet.
 [FEATURES.md](../../FEATURES.md) has the details.
 Tested on one phone, board MP1.0.
 
@@ -112,6 +113,55 @@ can hold the phone's IMEI: do not post them as they are.
 The tray is the modem's first stack and the eSIM its second. Calls need the
 audio side, which is missing. So are GNSS, which runs inside the modem, and
 crash dumps.
+
+## Audio
+
+The sound hardware is the Pixel 6's: the always-on compute (AoC) mixes what
+the phone plays into two CS35L41 amplifiers on its TDM_0, the top one (also
+the earpiece, the left channel) and the bottom one (the right), and records
+the microphones. The kernel's card is "Pixel 9 Pro XL" (id XL), and the
+profile `services/audio/ucm/ucm2/Google/zumapro/Pixel-9-Pro-XL/`.
+
+On the phone, with 7.4.0-devices12, the AoC started at the first try, both
+amplifiers ran the protection and the microphones recorded the room. Every
+playback stayed silent: this AoC drops what was written before a stream
+starts. The sound driver waits for the start since devices13, which has not
+run on the phone yet.
+
+Nothing starts the AoC until `/var/lib/komodo-sound/on` exists:
+
+```sh
+sudo mkdir -p /var/lib/komodo-sound
+sudo touch /var/lib/komodo-sound/on
+sudo systemctl start komodo-sound
+```
+
+From then on `komodo-sound.service` starts it at boot. It runs once per boot
+of the phone: its firmware stays locked in memory, and the kernel refuses a
+second start. A start that hangs or resets the phone leaves
+`/var/lib/komodo-sound/starting`, and it is not started again until that file
+is removed.
+
+The amplifiers play only through Cirrus's speaker protection, on their DSPs,
+with this phone's factory calibration from persist's `audio/speaker.cal`.
+`cs35l41-protection` sets that up as the card comes, from the tail's
+`cs35l41-protection.conf`, at stock's levels at most. Until both amplifiers
+read the calibration back they are muted, `/run/komodo-speakers/ready` is
+missing and the profile offers no speakers. The amplifiers stay awake, as
+the protection does not survive their hibernation. The boost converters'
+peak current is 2.5 A, below stock's 3.5 A.
+
+There is no earpiece profile, as stock's handset path plays past the
+protection, and no sound in calls.
+
+The AoC's firmware and Cirrus's files come from the phone's own vendor
+partition (`stock-firmware.conf`) and are in no repository.
+
+The image's `cs35l41-protection` cannot keep the amplifiers awake yet, and its
+`alsa-ucm-phonewave` does not have this card. Until they do, the tail brings
+both from this branch: a drop-in starts its `libexec/cs35l41-protection`, and
+`komodo-ucm.service` puts the profile beside the image's in
+`/run/komodo-ucm2`, where the user's sound services then look.
 
 ## Cameras
 
@@ -219,6 +269,10 @@ The modem builds on coffeecode's start of the Pixel 7 Pro's in
 denialwm/phonewave#67 and on W4HO's PCIe support. Magnus Eickhoff and
 marksikorsky had the same modem running in Omamobile, on a Pixel 10a and on
 this phone, and showed the way.
+
+The sound runs on linux-perpetua's own AoC support, written for the Pixel 6.
+W4HO found what differs on the Tensor G4, marksikorsky described this phone's
+amplifiers and its AoC, and Lef fixed the amplifiers' chip selects.
 
 The cameras build on coffeecode's support for Google's receiver in braun
 (denialwm/phonewave#72). For [Omamobile](https://github.com/omamobile/omamobile),

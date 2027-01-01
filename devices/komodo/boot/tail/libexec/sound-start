@@ -1,0 +1,37 @@
+#!/bin/bash
+# Starts the always-on compute, which carries the sound, and watches it for a
+# minute. Run by komodo-sound.service.
+#
+# A start that hangs or resets the phone must not repeat at every boot: this
+# leaves a note while the start is young, and refuses where an earlier boot
+# left one.
+set -euo pipefail
+note=${STATE_DIRECTORY:?}/starting
+boot=$(</proc/sys/kernel/random/boot_id)
+
+if [[ -e $note && $(<"$note") != "$boot" ]]; then
+	echo "the last start of the sound did not end well: not starting it. Remove $note to try again" >&2
+	exit 1
+fi
+state=
+for _ in {1..60}; do
+	for s in /sys/bus/platform/devices/154b0000.remoteproc/remoteproc/remoteproc*/state; do
+		[[ ! -e $s ]] || state=$s
+	done
+	[[ -z $state ]] || break
+	sleep 0.5
+done
+[[ -n $state ]] || { echo "no always-on compute" >&2; exit 1; }
+[[ $(<"$state") != running ]] || exit 0
+echo "$boot" > "$note"
+sync "$note"
+if ! echo start > "$state"; then
+	rm -f "$note"
+	echo "the kernel did not start it: see its log" >&2
+	exit 1
+fi
+for _ in {1..30}; do
+	sleep 2
+	[[ $(<"$state") == running ]] || { echo "it stopped again: see the kernel's log" >&2; exit 1; }
+done
+rm -f "$note"

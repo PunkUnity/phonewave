@@ -44,6 +44,12 @@ cp ${HERE:h:h:h}/services/camera/braun/sensors/*.toml $T/device/libexec/braun-se
 (cd $V/modem && sha256sum -c --quiet SHA256SUMS)
 install -m755 $V/modem/{dmail,rfsd,shannon-rf} $T/device/libexec/
 install -m755 ${HERE:h:h:h}/services/modem/dmail/packaging/modem-setup $T/device/libexec/
+# The speakers' protection and the sound card's profile of this branch, for the
+# same reason (cs35l41-protection@.service.d and komodo-ucm.service).
+install -m755 ${HERE:h:h:h}/services/audio/cs35l41-protection/cs35l41-protection $T/device/libexec/
+UCM=${HERE:h:h:h}/services/audio/ucm/ucm2
+install -Dm644 -t $T/device/ucm2/Google/zumapro/Pixel-9-Pro-XL $UCM/Google/zumapro/Pixel-9-Pro-XL/HiFi.conf
+install -Dm644 -t $T/device/ucm2/conf.d/gs101 "$UCM/conf.d/gs101/Pixel 9 Pro XL.conf"
 ${HERE:h:h:h}/image/boot-tail $OUT $T/device $T/tail.erofs
 
 mkdir -p $V/boot

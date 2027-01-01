@@ -1,0 +1,11 @@
+# The always-on compute runs once per boot of the phone, and carries the
+# sound. Only on a phone that has /var/lib/komodo-sound/on.
+[Unit]
+Description=Start the always-on compute, for the sound
+ConditionPathExists=/var/lib/komodo-sound/on
+After=systemd-udev-trigger.service
+
+[Service]
+Type=exec
+StateDirectory=komodo-sound
+ExecStart=/usr/lib/modules/%v/libexec/sound-start
