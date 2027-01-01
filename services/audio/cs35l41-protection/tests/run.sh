@@ -113,6 +113,21 @@ run pixel && bad "pixel: a level above analog_max passed"
 ready pixel && bad "pixel: ready with a level above analog_max"
 [[ $(last pixel "Digital PCM Volume") == 0 && $(last pixel "R Digital PCM Volume") == 0 ]] || bad "pixel: not muted"
 
+python3 -c 'import struct, sys; open(sys.argv[1], "wb").write(struct.pack("<12I", *map(int, sys.argv[2:])))' "$cal" \
+	8800 1 8801 27 17 817 9100 1 9101 26 17 817
+echo keep_awake=1 >> "$work/pixel/usr/lib/modules/$rel/cs35l41-protection.conf"
+spi=$work/pixel/sys/bus/spi/drivers/cs35l41
+mkdir -p "$spi/spi1.0/power"
+echo auto > "$spi/spi1.0/power/control"
+run pixel && bad "keep_awake: ready with one of two amplifiers awake"
+ready pixel && bad "keep_awake: ready file with one of two amplifiers awake"
+grep -q Firmware "$work/pixel/fake/log" && bad "keep_awake: firmware loaded with one of two amplifiers awake"
+mkdir -p "$spi/spi1.1/power"
+echo auto > "$spi/spi1.1/power/control"
+run pixel || bad "keep_awake: $(cat "$work/pixel/out")"
+ready pixel || bad "keep_awake: no ready file"
+[[ $(cat "$spi"/spi1.*/power/control | sort -u) == on ]] || bad "keep_awake: an amplifier may sleep"
+
 echo Dp > "$work/pixel/proc/asound/card0/id"
 run pixel || bad "another card: exit status"
 [[ -s $work/pixel/fake/log ]] && bad "another card: controls written"

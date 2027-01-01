@@ -28,6 +28,8 @@
 #   analog, digital    the levels, where the calibration has none
 #   analog_max, digital_max  the highest levels the calibration may ask for
 #   dre, soft_ramp     DRE Switch and PCM Soft Ramp, where stock sets them
+#   keep_awake    1 where the protection firmware does not survive the
+#                 amplifiers' hibernation: they stay out of runtime suspend
 #   cs35l41-protection [--root DIR] --stop
 # removes the ready file.
 set -eu
@@ -41,7 +43,7 @@ fi
 [[ $# == 1 ]] || usage
 conf=$root/usr/lib/modules/$(uname -r)/cs35l41-protection.conf
 [[ -r $conf ]] || exit 0
-card= ready= calibration= analog= digital= analog_max= digital_max= dre= soft_ramp=
+card= ready= calibration= analog= digital= analog_max= digital_max= dre= soft_ramp= keep_awake=
 amplifiers=() calibration_files=()
 # shellcheck source=/dev/null
 . "$conf"
@@ -144,6 +146,17 @@ for i in "${!amplifiers[@]}"; do
 	(( (analog_max == 0 || gain <= analog_max) && (digital_max == 0 || vol <= digital_max) )) ||
 		fail "$(name "${amplifiers[i]}"): levels $gain $vol out of range"
 done
+
+if [[ $keep_awake == 1 ]]; then
+	awake=0
+	for p in "$root"/sys/bus/spi/drivers/cs35l41/spi*/power/control; do
+		[[ -e $p ]] || continue
+		echo on > "$p" && [[ $(<"$p") == on ]] || fail "$p: the amplifier does not stay awake"
+		awake=$((awake + 1))
+	done
+	(( awake == ${#amplifiers[@]} )) ||
+		fail "$awake of ${#amplifiers[@]} amplifiers stay awake"
+fi
 
 for a in "${amplifiers[@]}"; do
 	c "${a}DSP1 Preload Switch" 0

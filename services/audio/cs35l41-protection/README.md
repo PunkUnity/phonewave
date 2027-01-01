@@ -24,6 +24,10 @@ Any failure leaves every amplifier muted and the speakers unoffered, and
 says why in the unit's log. The unit stops with its card and removes the
 ready file.
 
+Where the firmware does not survive the amplifiers' hibernation, the conf's
+`keep_awake=1` keeps them out of runtime suspend first, and they stay muted
+unless every one of them stays awake.
+
 The conf is a bash file; the comment at the top of `cs35l41-protection`
 names its keys. Three calibration formats are known: `xiaomi`, a text file per
 amplifier as Xiaomi's stock HAL writes it (vili), `pixel`, persist's
