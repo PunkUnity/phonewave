@@ -402,20 +402,20 @@ last.
 | USB host | not started | | |
 | Video out (USB-C) | not started | | |
 | Charging | works | 2026-12-31, 7.4.0-devices5, user / 2026-12-31, 7.4.0-devices6, probe | The input limit from the USB-C port, the voltage by temperature. Charged from 70 % up at about 0.5 A; fast charging is not measured. From another phone it takes 5 V and 0.9 A, and the battery can drain while the phone is busy |
-| Battery | works | 2026-12-31, 7.4.0-devices5, user / 2026-12-31, 7.4.0-devices6, probe | MAX77779 fuel gauge: level, voltage and current |
+| Battery | works | 2026-12-31, 7.4.0-devices5, user / 2026-12-31, 7.4.0-devices6, probe | MAX77779 fuel gauge: level, voltage and current. Up to devices10 it went from 70 to 30 % in a few hours with the screen off. devices11 has the cores' deep idle state, energy-aware scheduling and a slower memory interface for that; the saving is not measured yet |
 | Wi-Fi | works | 2026-12-31, 7.4.0-devices5, user / 2026-12-31, 7.4.0-devices6, probe | BCM4390 on brcmfmac with the version 3 join parameters: connects by itself after a start, and the internet works. Throughput and 6 GHz are not measured |
 | Bluetooth | partial | 2026-12-31, 7.4.0-devices6, probe | BCM4390 on hci_bcm: the firmware loads and BlueZ uses the adapter. Pairing is untested |
 | Speakers | not started | | Two CS35L41 amplifiers, behind the AoC |
 | Microphones | not started | | |
 | Headphone jack | none | | |
-| Mobile data | not started | | S5400 modem |
-| SMS | not started | | |
+| Mobile data | in progress | 2026-12-31, 7.4.0-devices10, probe | S5400 on shannon, dmail and rfsd, started by hand: online within 3 s, all ports there, SIM read, radio on, then searching. No SIM with a live plan was in it, so registration and data are not tried. 5G is off |
+| SMS | untested | | Needs a SIM with a live plan |
 | Calls | not started | | |
 | Call audio | not started | | |
 | VoLTE | not started | | |
 | GNSS | not started | | Runs through the modem |
 | NFC | not started | | |
-| Camera | partial | 2026-12-31, 7.4.0-devices9, user, probe | Main S5KGNK 4080x3072, ultrawide and telephoto IMX858 4032x3024, front IMX858 3840x2736, through gs201-csis. All four take photos through braun, and the Camera app works. Main and ultrawide focus. Colours, contrast and lens shading are tuned and were tried from `/etc/braun`; the boot image of kernel 9 does not have them yet. No white balance table, no focus for telephoto and front, no stabilizer. Needs five files made from the phone's own vendor partition (devices/komodo/README.md) |
+| Camera | partial | 2026-12-31, 7.4.0-devices9, user, probe | Main S5KGNK 4080x3072, ultrawide and telephoto IMX858 4032x3024, front IMX858 3840x2736, through gs201-csis. All four take photos through braun, and the Camera app works. Main and ultrawide focus. Colours, contrast and lens shading are tuned, and in the boot image since devices10. No white balance table, no focus for telephoto and front, no stabilizer. Needs five files made from the phone's own vendor partition (devices/komodo/README.md) |
 | Flashlight | works | 2026-12-31, 7.4.0-devices6, user | LM3644, the quick tile |
 | Video decode | not started | | |
 | Rotation | not started | | |

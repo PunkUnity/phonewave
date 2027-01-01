@@ -5,9 +5,9 @@ image on linux-perpetua. Android stays on slot A, Denial runs from slot B.
 
 The port runs on the phone, beside Android: the display, the touchscreen,
 storage, USB, the battery, charging, brightness, Wi-Fi, vibration, the
-flashlight and the four cameras work, and Bluetooth starts. The modem is
-described and can be started by hand, and has not been tried on the phone yet
-([Modem](#modem)). Audio, the fingerprint sensor and suspend do not work yet.
+flashlight and the four cameras work, and Bluetooth starts. The modem starts
+and reads the SIM, and has not been in a network yet ([Modem](#modem)). Audio,
+the fingerprint sensor and suspend do not work yet.
 [FEATURES.md](../../FEATURES.md) has the details.
 Tested on one phone, board MP1.0.
 
@@ -62,6 +62,14 @@ the battery's temperature: 4.48 V from 10 to 46 C, 4.2 V outside that, and no
 charging below 0 C and from 48 C, at 0.5C at most. The driver is built in, so
 the rescue charges this way too.
 
+There is no system sleep yet, so the phone stays awake with the screen off.
+Three things lower what it uses then: the cores have their deep idle state
+(C2), the scheduler knows what each core costs, with the values of this phone's
+package, and the display driver takes the memory interface from 2028 down to
+421 MHz. How much they save together is not measured on this phone yet. Turn C2
+(`cpuidle/state1`) off on every core around a system sleep: a Pixel 9a did not
+wake up again with it.
+
 ## Wi-Fi and Bluetooth
 
 The BCM4390, revision b1, on PCIe and a UART. Its firmware asks for version 3
@@ -84,6 +92,10 @@ files are packed. `firmware/google/zumapro-modem/` in the tail links to them:
   `shannon-rf` picks this board's before the start.
 
 The carrier files are in the vendor partition, `firmware/carrierconfig`.
+
+On the phone the modem is up within three seconds, takes its calibration and
+the carrier's settings, reads the SIM and switches the radio on. It has not
+registered in a network yet: that needs a SIM with a live plan. 5G is off.
 
 Nothing starts the modem at boot yet. By hand, with a SIM in the tray:
 
@@ -200,6 +212,13 @@ Brett-Michael Green, Derek Ross and others in
 [linux-omamobile](https://github.com/omamobile/linux-omamobile), and of Luisyr
 in [komodo-postmarketos](https://github.com/luisyr1/komodo-postmarketos), the
 first Linux on this phone. Each commit names its author and its source.
+den-kloot added the cores' idle state and their energy values, and marksikorsky
+measured what the slower memory saves.
+
+The modem builds on coffeecode's start of the Pixel 7 Pro's in
+denialwm/phonewave#67 and on W4HO's PCIe support. Magnus Eickhoff and
+marksikorsky had the same modem running in Omamobile, on a Pixel 10a and on
+this phone, and showed the way.
 
 The cameras build on coffeecode's support for Google's receiver in braun
 (denialwm/phonewave#72). For [Omamobile](https://github.com/omamobile/omamobile),
